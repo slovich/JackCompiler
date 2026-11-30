@@ -11,11 +11,13 @@ A CLI oferece dois modos de utilização:
     de arquivos Jack, análise léxica, análise sintática, exportação e
     comparação de XML e execução de testes individuais ou em lote.
 -   **Modo não interativo:** recebe argumentos na inicialização para
-    compilar um arquivo Jack ou os arquivos Jack diretamente contidos em
-    um diretório, gerando código para a máquina virtual Jack (VM).
+    compilar Jack → VM (`--compile`) ou traduzir VM → Assembly Hack
+    (`--translate`), aceitando arquivo individual ou diretório conforme
+    a operação.
 
 As opções do menu interativo são selecionadas durante a execução. A
-geração VM é acionada pelo modo não interativo, descrito na seção 3.12.
+compilação Jack → VM e a tradução VM → Assembly Hack são acionadas pelo
+modo não interativo, descrito nas seções 3.12 e 3.13.
 
 ## 2. Inicialização
 
@@ -371,7 +373,71 @@ considerados. Subdiretórios não são percorridos.
 Esse modo é independente do menu interativo. Para consultar a sintaxe
 reconhecida pelo executável, utilize `--help` ou `-h`.
 
-### 3.13. Sair
+### 3.13. Traduzir arquivos VM para Assembly Hack
+
+A CLI também disponibiliza a tradução de arquivos da linguagem VM para
+Assembly Hack. Essa operação é distinta da compilação de arquivos Jack
+para VM descrita na seção anterior.
+
+Sintaxe:
+
+```text
+jack_cli --translate <arquivo.vm|diretorio>
+```
+
+Exemplos no PowerShell:
+
+```powershell
+# Traduzir um arquivo VM individual.
+.\build-cli\jack_cli.exe --translate .\Main.vm
+
+# Traduzir, como uma única unidade, os arquivos VM diretamente contidos
+# em um diretório.
+.\build-cli\jack_cli.exe --translate .\Projeto
+```
+
+Quando a entrada é um arquivo individual, o resultado é
+`<nome-base>.asm` no mesmo diretório do arquivo VM. Quando a entrada é
+um diretório, os arquivos `.vm` diretamente contidos nele são reunidos
+em uma unidade de tradução e o resultado é
+`<nome-do-diretório>.asm` dentro do próprio diretório.
+
+A busca por arquivos VM é não recursiva e considera a extensão `.vm` em
+minúsculas. Os arquivos são ordenados deterministicamente pelo nome
+nativo antes da composição da unidade. Subdiretórios não são percorridos.
+
+O Bootstrap segue uma regra diferente conforme o tipo de entrada:
+
+- arquivo individual: não ativa Bootstrap, mesmo que o arquivo se
+  chame `Sys.vm`;
+- diretório: ativa Bootstrap somente quando existe um arquivo chamado
+  exatamente `Sys.vm` diretamente no nível superior;
+- `Sys.vm` encontrado apenas em subdiretório não ativa Bootstrap.
+
+A tradução é preparada antes da publicação. Erros de leitura, parsing
+ou pré-análise interrompem a operação antes da publicação do Assembly.
+A publicação utiliza o `AssemblyPublisher` e a mensagem de sucesso é
+apresentada somente após a conclusão da operação.
+
+A operação `--translate` não altera nem substitui o fluxo `--compile`,
+que continua responsável pela compilação Jack → VM.
+
+#### Compatibilidade da publicação Assembly
+
+A estratégia POSIX de publicação com garantia forte é implementada para
+Linux. Em outros sistemas POSIX, a operação retorna erro de operação não
+suportada (`ENOTSUP`), sem utilizar um mecanismo alternativo com
+proteções inferiores contra sobrescrita concorrente. No Windows, é
+utilizada a implementação nativa específica dessa plataforma.
+
+A publicação pressupõe que o diretório de saída seja confiável e esteja
+sob controle do usuário ou do processo que executa a CLI. Após o
+fechamento do arquivo temporário e antes da publicação, outro agente com
+permissão de escrita nesse diretório ainda pode substituir o pathname
+temporário. Não há garantia documentada de durabilidade da entrada do
+diretório após queda de energia.
+
+### 3.14. Sair
 
 No modo interativo, a opção 0 encerra a aplicação e apresenta a mensagem
 de encerramento.
@@ -406,22 +472,23 @@ Para analisar um arquivo individual, recomenda-se o seguinte fluxo:
 
 Para verificar léxica e sintaticamente vários arquivos de uma vez,
 utilize a opção 9. Para executar a coleção de testes organizada entre
-arquivos válidos e inválidos, utilize a opção 8. Para gerar código VM de
-um arquivo ou de um diretório, utilize o modo não interativo descrito na
-seção 3.12.
+arquivos válidos e inválidos, utilize a opção 8. Para compilar Jack → VM, utilize a seção 3.12;
+para traduzir VM → Assembly Hack, utilize a seção 3.13. Ambas são
+operações do modo não interativo.
 
 ## 6. Limitações da interface
 
 O menu interativo disponibiliza as análises léxica e sintática, a
 exportação e comparação de XML e as operações de teste descritas neste
-manual. A geração de código VM é disponibilizada separadamente pelo modo
-não interativo.
+manual. A compilação Jack → VM (`--compile`) e a tradução VM → Assembly
+Hack (`--translate`) são disponibilizadas separadamente pelo modo não
+interativo.
 
 A existência da tabela de símbolos e de verificações utilizadas durante
 a geração VM não deve ser interpretada como comprovação de uma etapa de
 análise semântica completa e abrangente.
 
-O modo não interativo documentado neste manual limita a entrada a um
-arquivo `.jack` ou a um diretório. Quando recebe um diretório, o
-processamento não percorre subdiretórios. Para confirmar as opções
-aceitas pelo executável, consulte `jack_cli --help`.
+Os modos `--compile` e `--translate` aceitam, respectivamente, um
+arquivo `.jack`/diretório e um arquivo `.vm`/diretório. Em ambos os
+casos, o processamento de diretórios é não recursivo. Para confirmar as
+opções aceitas pelo executável, consulte `jack_cli --help`.

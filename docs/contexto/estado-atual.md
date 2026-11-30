@@ -10,7 +10,7 @@
 - Branch remota: `origin/main`.
 - Commit: `db2c2726526160a158a4a2579f9ebf74df7edefa`.
 - Mensagem: `docs: restore README and refine build documentation`.
-- Estado reportado pelo Git: `main...origin/main`, sem alterações locais.
+- Estado reportado pelo Git na coleta de 20/11/2026: `main...origin/main`, sem alterações locais.
 - Contexto acadêmico: disciplina de Compiladores, Engenharia da Computação, UFMA.
 - Linguagem de implementação: C++17.
 - Interface gráfica: Qt Widgets.
@@ -297,3 +297,203 @@ conferência do estado Git atual. Antes da publicação, o GitKeeper deve
 verificar branch, HEAD, working tree, diff e staging, separar as
 alterações por escopo e solicitar autorização conforme o protocolo do
 projeto.
+
+
+## Atualização de estado — VMTranslator Parte 1 e Parte 2 (29/11/2026)
+
+Esta atualização complementa a fotografia anterior e registra o estado
+documentado após a conclusão da integração final da VMTranslator. Ela
+não substitui a verificação do checkout, da branch ou das referências
+Git pelo GitKeeper.
+
+### Funcionalidade disponível
+
+O núcleo `jack_core` contém os componentes `VMParser`,
+`AssemblyCodeWriter` e `VMTranslator`, responsáveis por interpretar
+comandos da linguagem VM, emitir Assembly Hack e coordenar a tradução
+de uma unidade. A CLI disponibiliza o fluxo não interativo
+`--translate`, separado do fluxo `--compile` (Jack → VM).
+
+A entrada de `--translate` pode ser:
+
+- um arquivo `.vm` individual; ou
+- um diretório cujos arquivos `.vm` diretamente contidos formam uma
+  única unidade de tradução.
+
+A coleta em diretórios é não recursiva e considera a extensão `.vm` em
+minúsculas. Os arquivos são ordenados deterministicamente pelo nome
+nativo. A pré-análise global ocorre antes da emissão, permitindo
+verificar definições e referências entre arquivos.
+
+### Bootstrap, saída e publicação
+
+- Arquivo individual: Bootstrap desativado, inclusive para um arquivo
+  chamado `Sys.vm`.
+- Diretório: Bootstrap ativado somente quando `Sys.vm` existe
+  diretamente no nível superior; ocorrência em subdiretório não ativa
+  Bootstrap.
+- Arquivo individual: gera `<nome-base>.asm` no mesmo diretório.
+- Diretório: gera `<nome-do-diretório>.asm` dentro do próprio diretório.
+- A publicação reutiliza `AssemblyPublisher`. Erros de leitura, parsing,
+  pré-análise ou emissão interrompem o fluxo antes da publicação; os
+  cenários avaliados de falha preservam o destino anterior.
+
+O fluxo Jack → VM (`--compile`) foi preservado nos cenários de regressão
+avaliados. A geração VM Jack → VM e a tradução VM → Assembly Hack são
+funcionalidades distintas.
+
+### Avaliação e encerramento do Incremento 06
+
+O Testador avaliou o snapshot
+`source(7)_incremento06_cli_integracao(2).zip`, SHA-256
+`9a30a017041f1402d525671ad37b5e6d4fefb6864f438836a9d159eb732bfde9`.
+
+Resultados registrados:
+
+- Build e CTest Linux independentes: **5/5 PASS**.
+- CTest Windows: **6/6 PASS**, conforme transcrição fornecida pelo
+  responsável; não foi execução Windows direta do Testador.
+- Matriz CLI-06-01 a CLI-06-17: aprovada, com ressalva de plataforma em
+  CLI-06-15.
+- Project 08: **6/6 PASS**.
+- Regressão Project 07: **5/5 PASS**.
+- Caminhos Unicode e espaços no Windows: validados pelo responsável.
+- Project 07 e Project 08 foram executados em emulador Hack independente,
+  não no Hack CPU Emulator oficial; resultados comparados com os
+  arquivos `.cmp` oficiais.
+
+O parecer independente é **APROVADO COM RESSALVAS**. A ressalva
+CLI-06-15 significa que o fault injection integrado à CLI foi
+reproduzido em Linux, mas não repetido no Windows; os testes nativos do
+AssemblyPublisher passaram no CTest Windows. As evidências Windows e a
+validação de caminhos Unicode foram fornecidas pelo responsável. A
+mensagem de console Windows apresentou acentuação corrompida, sem
+impedir a tradução ou publicação.
+
+O responsável decidiu expressamente pelo **encerramento formal do
+Incremento 06 em 29/11/2026**, restrito ao snapshot e ao escopo avaliados.
+A decisão preserva as ressalvas e não certifica alterações posteriores.
+
+### Situação Git
+
+O handoff do Desenvolvedor registra que não houve commit, tag, release
+ou push nesta etapa. Essa informação deve ser tratada como estado
+relatado da fase, não como verificação do checkout atual. A situação
+vigente deve ser conferida pelo GitKeeper antes de qualquer publicação.
+
+### Referências
+
+- `docs/contexto/handoffs/desenvolvedor.md`, seção 21.
+- `docs/contexto/handoffs/testador.md`, seções 13 a 16.
+- Relatório independente do Incremento 06 em
+  `docs/contexto/handoffs/relatorios/`.
+
+## Atualização posterior — AssemblyPublisher e conformidade da Assembly Hack (29/11/2026)
+
+Esta seção registra uma atividade posterior ao encerramento formal do
+Incremento 06. Ela não reabre nem altera retroativamente o encerramento
+registrado acima, que permanece limitado ao snapshot
+`source(7)_incremento06_cli_integracao(2).zip`.
+
+### Correções posteriores
+
+A revisão de versionamento identificou lacunas na implementação POSIX
+original do `AssemblyPublisher`: ausência de rollback automático após
+falha na segunda movimentação, criação de temporário sem reserva
+exclusiva demonstrada e vulnerabilidade a sobrescritas concorrentes nos
+caminhos de destino e backup. A avaliação independente da primeira
+correção (v1) ainda identificou os defeitos `DEF-POSIX-01`,
+`DEF-POSIX-02` e `DEF-POSIX-03`; por isso, a v1 não foi considerada
+suficiente.
+
+A estratégia v2 passou a restringir a publicação POSIX com garantia
+forte ao Linux. Nessa plataforma, utiliza `renameat2(...,
+RENAME_NOREPLACE)` nas movimentações relevantes, busca nomes alternativos
+para backups ocupados e cria o temporário com `open()` e
+`O_CREAT | O_EXCL`, mantendo o descritor aberto durante a escrita. O
+fluxo realiza `write()`, trata `EINTR`, executa `fsync()` do arquivo e
+fecha o descritor. Sistemas POSIX não Linux falham explicitamente com
+`ENOTSUP`, sem fallback de publicação considerado inseguro.
+
+A v2.1 corrigiu uma chave excedente em `cli/src/compilador_vm_cli.cpp`,
+sem alterar a estratégia do `AssemblyPublisher`. A v2.2 corrigiu a forma
+Assembly Hack emitida para `add`; a v2.3 corrigiu também `and` e `or`.
+As formas emitidas na v2.3 são:
+
+| Operação VM | Assembly Hack emitida |
+|---|---|
+| `add` | `M=D+M` |
+| `and` | `M=D&M` |
+| `or` | `M=D|M` |
+
+### Candidata v2.3 e evidências
+
+A candidata avaliada foi
+`JackCompiler_AssemblyPublisher_v2.3_HackAssembly_logic_fix_candidate(1).zip`,
+SHA-256
+`26b0b83a59d5e204e51da103efa916106d9b6a7f8f18c9450f629995c5694d7d`.
+A comparação direta v2.2 × v2.3 identificou quatro arquivos de
+código/teste modificados, sem remoção de arquivos. Os arquivos de
+produção `cli/include/jack/cli/assemblypublisher.h` e
+`cli/src/assemblypublisher.cpp` permaneceram byte a byte idênticos entre
+v2.2 e v2.3.
+
+O Testador executou build e CTest Linux independentes: **5/5 PASS**,
+incluindo `assemblypublisher_tests`. A tradução dos cinco programas do
+Project 07 e a execução dos scripts `.tst` na IDE online oficial do
+Nand2Tetris também resultaram em **5/5 PASS**, com Diff Tables
+coincidentes com os arquivos `.cmp`. A execução Windows dos cinco
+programas e as evidências da IDE online foram fornecidas pelo
+responsável e analisadas pelo Testador; não equivalem a build/CTest
+Windows independentes do Testador.
+
+O responsável realizou build Windows com MinGW GCC 13.1.0, mas a
+configuração então utilizada não registrou testes (`No tests were
+found`), pois a opção de habilitação da suíte não estava ativa. Esse
+resultado não é aprovação nem reprovação de CTest Windows. Em uma fase
+anterior, a v2.1 teve CTest Windows 6/6 informado pelo responsável; essa
+evidência pertence àquela versão e não substitui a validação
+independente da v2.3.
+
+### Parecer e estado de validação
+
+O parecer independente da v2.3 é **INCONCLUSIVO para o pacote
+completo**. As correções `add`, `and` e `or` foram confirmadas nos
+cenários avaliados; não foi identificado novo defeito de produção nessa
+frente. A inconclusão decorre das validações ainda pendentes do
+`AssemblyPublisher` e da plataforma Windows.
+
+Os testes dinâmicos extensos do `AssemblyPublisher` executados na v2.1
+não foram repetidos na v2.3. Não atribuir automaticamente à v2.3 os
+resultados específicos daquela matriz. Permanecem pendentes o build e
+CTest Windows/MinGW independentes, a regressão dinâmica Windows do
+`AssemblyPublisher` e a decisão sobre repetir ou vincular formalmente à
+v2.3 as evidências dinâmicas POSIX anteriores.
+
+Permanecem também as limitações explicitadas para a estratégia POSIX:
+
+- após o fechamento do descritor temporário e antes da publicação, um
+  agente com permissão de escrita no diretório pode substituir o
+  pathname temporário; a estratégia pressupõe diretório de publicação
+  confiável e controlado pelo usuário/processo;
+- não há `fsync()` explícito do diretório pai após a renomeação, portanto
+  não se promete durabilidade da entrada do diretório após queda de
+  energia;
+- a implementação POSIX não Linux não foi validada em macOS/BSD e
+  retorna `ENOTSUP` por decisão explícita de não oferecer fallback
+  inseguro.
+
+A candidata v2.3 permanece uma candidata à revisão, não uma versão
+homologada integralmente. Os handoffs consultados não registram commit,
+tag, release ou push associados a essa candidata. O estado Git atual
+continua dependendo de verificação pelo GitKeeper.
+
+### Referências de rastreabilidade
+
+- Handoff do Desenvolvedor: `docs/contexto/handoffs/desenvolvedor.md`,
+  seção 32.
+- Handoff do Testador: `docs/contexto/handoffs/testador.md`, seção
+  “Nova fase — Avaliação independente AssemblyPublisher / VMTranslator
+  v2.3”.
+- Pacote candidato v2.3: SHA-256
+  `26b0b83a59d5e204e51da103efa916106d9b6a7f8f18c9450f629995c5694d7d`.

@@ -4,9 +4,9 @@
 
 Este documento descreve a organização interna do **JackCompiler**, suas principais responsabilidades, os componentes envolvidos no processamento de programas Jack e as relações entre eles.
 
-O projeto implementa análise léxica, análise sintática, construção de uma árvore sintática abstrata (AST), manutenção de uma tabela de símbolos, geração de código para a máquina virtual Jack (VM), geração de representações XML e comparação estrutural de XML léxico e sintático. A aplicação dispõe de uma interface gráfica, desenvolvida com Qt, e de uma interface de linha de comando.
+O projeto implementa análise léxica, análise sintática, construção de uma árvore sintática abstrata (AST), manutenção de uma tabela de símbolos, geração Jack → VM, tradução VM → Assembly Hack, geração de representações XML e comparação estrutural de XML léxico e sintático. A aplicação dispõe de uma interface gráfica, desenvolvida com Qt, e de uma interface de linha de comando.
 
-A implementação da SymbolTable e do VMWriter foi submetida a testes comportamentais independentes. O VMCodeGenerator e sua integração com o fluxo não interativo da CLI foram submetidos à validação funcional utilizando os seis programas oficiais do Project 11 do Nand2Tetris.
+A implementação da SymbolTable e do VMWriter foi submetida a testes comportamentais independentes. O VMCodeGenerator e sua integração com o fluxo não interativo da CLI foram submetidos à validação funcional utilizando os seis programas oficiais do Project 11 do Nand2Tetris. A VMTranslator foi avaliada com os projetos oficiais dos Projects 07 e 08, além dos testes automatizados de parser, tradução, integração CLI e publicação.
 
 A existência desses componentes e os resultados de validação não representam, por si só, prova de cobertura exaustiva de todas as construções da linguagem Jack. A implementação de geração VM está disponível no fluxo não interativo da CLI, mas a análise semântica completa não está comprovada pelas evidências documentais consideradas nesta revisão.
 
@@ -16,8 +16,8 @@ Assim, é necessário distinguir a geração de código VM já implementada da a
 
 A arquitetura separa o processamento da linguagem das interfaces utilizadas para acioná-lo:
 
-- **`core`**: contém a implementação compartilhada dos analisadores léxico e sintático, da AST, da tabela de símbolos, dos componentes de geração de código VM, dos geradores XML e do Comparador XML.
-- **`cli`**: implementa a interface de linha de comando, incluindo o menu interativo e o fluxo não interativo de geração de código VM.
+- **`core`**: contém a implementação compartilhada dos analisadores léxico e sintático, da AST, da tabela de símbolos, dos componentes de geração Jack → VM, do VMTranslator, dos geradores XML e do Comparador XML.
+- **`cli`**: implementa a interface de linha de comando, incluindo o menu interativo, o fluxo não interativo Jack → VM (`--compile`) e o fluxo VM → Assembly Hack (`--translate`).
 - **`src`**: implementa a interface gráfica Qt e utiliza o núcleo compartilhado para análise léxica, análise sintática e operações relacionadas à representação XML.
 - **`tests`**: contém arquivos Jack para testes funcionais e arquivos de testes independentes dos componentes do núcleo.
 
@@ -56,6 +56,7 @@ JackCompiler/
 │   │   ├── parser/
 │   │   ├── symbol/
 │   │   ├── vm/
+│   │   ├── vmtranslator/
 │   │   └── xml/
 │   └── src/
 │       ├── ast/
@@ -63,6 +64,7 @@ JackCompiler/
 │       ├── parser/
 │       ├── symbol/
 │       ├── vm/
+│       ├── vmtranslator/
 │       └── xml/
 ├── docs/
 ├── src/
@@ -91,7 +93,8 @@ O diretório `core` é dividido por responsabilidade:
 | `lexer` | Representação dos tokens e análise léxica |
 | `parser` | Resultado da análise sintática e reconhecimento da gramática |
 | `symbol` | Implementação da tabela de símbolos |
-| `vm` | Implementação do emissor de instruções VM e do gerador de código VM |
+| `vm` | Implementação do emissor de instruções VM e do gerador Jack → VM |
+| `vmtranslator` | Parser de comandos VM, coordenação da unidade de tradução e emissão de Assembly Hack |
 | `xml` | Geração das representações XML léxica e sintática e comparação estrutural de documentos XML |
 
 Os diretórios `include` e `src` separam as interfaces públicas das implementações. Os cabeçalhos públicos ficam em `core/include/jack`, enquanto as implementações correspondentes ficam em `core/src`.
@@ -115,16 +118,22 @@ O projeto utiliza CMake para configurar a compilação e exige suporte a **C++17
 | Alvo CMake | Tipo | Responsabilidade |
 |---|---|---|
 | `jack_pugixml` | Biblioteca estática | Disponibilizar pugixml 1.16 como dependência privada do núcleo. |
-| `jack_core` | Biblioteca estática | Reunir os componentes compartilhados do núcleo: lexer, parser, AST, SymbolTable, VMWriter, VMCodeGenerator, geradores XML e Comparador XML. |
-| `jack_cli` | Executável | Disponibilizar a interface de linha de comando, incluindo o fluxo não interativo de geração de código VM. |
+| `jack_core` | Biblioteca estática | Reunir os componentes compartilhados do núcleo: lexer, parser, AST, SymbolTable, VMWriter, VMCodeGenerator, VMParser, VMTranslator, AssemblyCodeWriter, geradores XML e Comparador XML. |
+| `jack_cli` | Executável | Disponibilizar a interface de linha de comando, incluindo os fluxos não interativos Jack → VM (`--compile`) e VM → Assembly Hack (`--translate`). |
 | `compilador` | Executável | Disponibilizar a interface gráfica Qt. O alvo é criado somente quando `BUILD_GUI` está habilitado. |
 | `comparadorxml_regression_tests` | Executável de teste | Executar os quatro casos automatizados de regressão do Comparador XML; criado somente quando `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON`. |
+| `vmtranslator_tests` e testes associados | Executáveis de teste | Exercitar parser, tradução funcional, integração CLI e publicação; habilitados por `BUILD_VMTRANSLATOR_TESTS=ON`, conforme os alvos e condições da plataforma. |
 
 A opção CMake `BUILD_GUI` controla a inclusão da interface gráfica e tem valor padrão `ON`.
 
 A opção `BUILD_XML_COMPARATOR_REGRESSION_TESTS` controla a criação do
 alvo de regressão do Comparador XML e tem valor padrão `OFF`. Quando
 habilitada, registra o teste no CTest.
+
+A opção `BUILD_VMTRANSLATOR_TESTS` habilita os alvos e testes
+automatizados da VMTranslator. A composição dos testes registrados pode
+variar conforme a disponibilidade de Python e a plataforma; o alvo
+`assemblypublisher_windows_tests` é específico de Windows.
 
 Quando `BUILD_GUI=OFF`, o CMake não procura os componentes Qt e não cria o alvo `compilador`. O núcleo e a interface CLI continuam disponíveis. Essa separação permite compilar e utilizar a CLI sem instalar Qt.
 
@@ -427,6 +436,37 @@ Separadamente, a CLI disponibiliza um fluxo não interativo acionado por argumen
 
 A CLI utiliza `jack_core`; não contém uma segunda implementação dos analisadores.
 
+#### Fluxo não interativo VM → Assembly Hack
+
+A CLI disponibiliza `--translate` para traduzir um arquivo `.vm`
+individual ou os arquivos `.vm` diretamente contidos em um diretório.
+Esse fluxo utiliza os componentes do diretório
+`core/include/jack/vmtranslator/` e suas implementações em
+`core/src/vmtranslator/`:
+
+- `VMParser` interpreta os comandos da linguagem VM e identifica
+  comandos inválidos ou não suportados;
+- `AssemblyCodeWriter` emite as instruções Assembly Hack e mantém o
+  contexto de tradução;
+- `VMTranslator` coordena a leitura, a pré-análise e a emissão para a
+  unidade de tradução.
+
+No caso de diretório, a CLI coleta somente arquivos regulares `.vm` no
+nível superior, ordena-os deterministicamente e os encaminha como uma
+única unidade para `VMTranslator::translateUnit()`. A pré-análise global
+permite verificar definições, referências e colisões entre arquivos
+antes da emissão.
+
+O Bootstrap é desativado para arquivo individual. Para diretório, é
+ativado somente quando existe `Sys.vm` diretamente no nível superior.
+A presença de `Sys.vm` apenas em subdiretório não ativa Bootstrap.
+
+A saída é publicada por `AssemblyPublisher`: arquivo individual gera
+`<nome-base>.asm` ao lado da entrada; diretório gera
+`<nome-do-diretório>.asm` dentro do próprio diretório. A coleta não
+percorre subdiretórios. O fluxo Jack → VM (`--compile`) é separado e
+permanece preservado.
+
 ### 10.2 Interface gráfica
 
 A aplicação gráfica utiliza Qt Widgets. A janela principal organiza a apresentação em áreas de análise léxica e sintática, com visualização do código-fonte, tokens, XML e árvore hierárquica.
@@ -462,7 +502,8 @@ As decisões e características a seguir ajudam a compreender o comportamento at
 - **Uma classe por arquivo:** a unidade de análise atual reconhece uma declaração de classe por arquivo `.jack` e rejeita tokens excedentes após essa declaração.
 - **Falha sintática sem recuperação:** o parser registra o primeiro erro e encerra a análise, sem tentar sincronizar e continuar a partir de uma construção posterior.
 - **Análise semântica não comprovada como etapa completa:** a existência da SymbolTable não demonstra, por si só, que verificações como resolução completa de identificadores, compatibilidade de tipos, argumentos e parâmetros ou consistência de retornos estejam implementadas e integradas.
-- **Geração VM disponível pela CLI não interativa:** o `VMCodeGenerator` e o `VMWriter` estão implementados no núcleo e são utilizados pelo fluxo não interativo da CLI. Não há evidência de geração VM pela GUI.
+- **Geração Jack → VM disponível pela CLI não interativa:** o `VMCodeGenerator` e o `VMWriter` estão implementados no núcleo e são utilizados pelo fluxo `--compile`. Não há evidência de geração VM pela GUI.
+- **Tradução VM → Assembly Hack disponível pela CLI não interativa:** `VMParser`, `VMTranslator` e `AssemblyCodeWriter` são utilizados pelo fluxo `--translate`; a integração final processa arquivo individual ou unidade de diretório e publica Assembly por `AssemblyPublisher`. Não há evidência de integração desse fluxo à GUI.
 - **Saídas distintas:** os geradores XML produzem representações léxica e sintática; o Comparador XML compara os documentos correspondentes; o fluxo VM da CLI produz arquivos `.vm`.
 - **Comparação XML no núcleo:** a comparação é estrutural e independente de Qt e de acesso a arquivos; a CLI executa a interação e a leitura dos documentos.
 - **Dependência XML encapsulada:** pugixml 1.16 é vinculada privadamente ao `jack_core` por meio do alvo `jack_pugixml`.
@@ -480,6 +521,66 @@ A separação entre núcleo e interfaces permite evoluções sem exigir que toda
 - adicionar outras interfaces que reutilizem `jack_core`, caso necessário.
 
 Esses itens são possibilidades de evolução, não funcionalidades já implementadas.
+
+## 14. Publicação de Assembly — AssemblyPublisher
+
+O fluxo VM → Assembly Hack da CLI publica o arquivo final por meio do
+`AssemblyPublisher`. A geração do conteúdo Assembly Hack é responsabilidade
+do `AssemblyCodeWriter`, coordenado pelo `VMTranslator`; o
+`AssemblyPublisher` atua somente na publicação/substituição do arquivo de
+destino. O componente de publicação possui implementações específicas
+para Windows e Linux. As correções das instruções `add`, `and` e `or`
+pertencem ao gerador, não ao publicador; os arquivos de produção do
+`AssemblyPublisher` permaneceram byte a byte idênticos entre v2.2 e v2.3.
+
+### 14.1. Estratégia Windows
+
+Na implementação Windows, a reserva do arquivo temporário utiliza
+`CreateFileW` com `CREATE_NEW`, evitando abrir ou sobrescrever um arquivo
+preexistente durante a criação. A implementação Windows possui testes
+específicos, identificados como `assemblypublisher_windows_tests`.
+
+### 14.2. Estratégia Linux
+
+A estratégia POSIX com garantia forte é implementada especificamente
+para Linux. As movimentações relevantes — destino original para backup,
+publicação do temporário e tentativa de restauração — utilizam
+`renameat2(..., RENAME_NOREPLACE)`, evitando sobrescrever um caminho que
+já esteja ocupado no instante da operação. Se o nome de backup escolhido
+estiver ocupado, são tentados sufixos alternativos.
+
+O temporário é reservado com `open(O_CREAT | O_EXCL | O_WRONLY, 0600)`.
+O descritor permanece aberto durante a gravação; o fluxo utiliza
+`write()`, trata interrupções `EINTR`, sincroniza o conteúdo do arquivo
+com `fsync()` e fecha o descritor antes da publicação. A estratégia não
+utiliza `link()`/`unlink()` como substituto da renomeação para publicar o
+Assembly.
+
+Em sistemas POSIX não Linux, a operação falha explicitamente com
+`ENOTSUP`. Essa restrição é deliberada: não há fallback que ofereça
+menos garantias de não sobrescrita concorrente.
+
+### 14.3. Premissas e limites
+
+A estratégia pressupõe que o diretório de saída esteja sob controle do
+usuário ou do processo responsável. Depois do fechamento do descritor
+temporário e antes da publicação, um agente com permissão de escrita no
+diretório ainda pode substituir o pathname temporário. Esse risco
+residual deve ser considerado dentro do modelo de confiança do
+componente; não se deve afirmar proteção absoluta contra agentes que
+controlam o diretório.
+
+O fluxo executa `fsync()` sobre o arquivo temporário, mas não executa
+`fsync()` explícito do diretório pai após a renomeação. Portanto, não há
+garantia documentada de durabilidade da entrada do diretório diante de
+queda de energia.
+
+A validação independente da candidata v2.3 confirmou build e CTest
+Linux 5/5, mas não repetiu toda a matriz dinâmica extensa do
+`AssemblyPublisher` executada em versão anterior. A regressão dinâmica
+Windows/MinGW e o build/CTest Windows independentes permanecem
+pendentes. Esses resultados e suas proveniências estão detalhados em
+`docs/tecnico/testes.md` e nos handoffs do Desenvolvedor e do Testador.
 
 ---
 

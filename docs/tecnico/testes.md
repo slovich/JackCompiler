@@ -430,4 +430,265 @@ A classificação deve refletir o comportamento esperado do analisador, e não a
 
 ---
 
+## 10. VMTranslator — avaliação da tradução VM → Assembly Hack
+
+A VMTranslator traduz arquivos da linguagem VM para Assembly Hack.
+Essa funcionalidade é distinta da geração Jack → VM realizada pelo
+`VMCodeGenerator`.
+
+### 10.1. Integração e unidade de tradução
+
+A CLI disponibiliza o fluxo não interativo `--translate`, que aceita
+arquivo `.vm` individual ou diretório. Para diretórios, somente arquivos
+regulares `.vm` diretamente no nível superior são coletados; a busca
+não é recursiva e a extensão aceita é `.vm` minúscula. Os arquivos são
+ordenados deterministicamente e processados como uma única unidade por
+`VMTranslator::translateUnit()`.
+
+A pré-análise global ocorre antes da emissão, permitindo verificar
+definições e referências entre arquivos. O Bootstrap é desativado para
+entrada por arquivo individual. Para entrada por diretório, é ativado
+somente quando existe `Sys.vm` diretamente no nível superior.
+
+O Assembly é publicado por `AssemblyPublisher`. A saída de arquivo
+individual é `<nome-base>.asm` no diretório de entrada; a saída de
+diretório é `<nome-do-diretório>.asm` dentro do próprio diretório. O
+fluxo `--compile` (Jack → VM) foi preservado na regressão.
+
+### 10.2. Testes automatizados e ambientes
+
+A composição dos testes automatizados é controlada por opções CMake
+independentes:
+
+- `BUILD_VMTRANSLATOR_TESTS=ON`: habilita a suíte de testes da
+  VMTranslator e os testes associados ao `AssemblyPublisher`:
+  `vmtranslator_tests`, `vmtranslator_functional_tests`,
+  `vmtranslator_cli_integration` e `assemblypublisher_tests`. Em
+  Windows, essa opção também habilita o teste específico
+  `assemblypublisher_windows_tests`.
+- `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON`: habilita especificamente
+  `comparadorxml_regression_tests`, referente à regressão do Comparador
+  XML. Esse teste não integra automaticamente a suíte VMTranslator.
+
+A presença e o registro efetivo dos testes no CTest dependem das opções
+habilitadas e da plataforma. Os resultados históricos abaixo são
+preservados conforme registrados para a avaliação do Incremento 06; a
+documentação não infere, retrospectivamente, uma configuração CMake
+exata além das evidências disponíveis.
+
+| Ambiente | Resultado CTest | Proveniência |
+|---|---:|---|
+| Linux | 5/5 PASS | Build e execução independentes do Testador |
+| Windows | 6/6 PASS | Execução do responsável, fornecida por transcrição ao Testador |
+
+O resultado histórico de CTest não substitui a execução em uma nova
+árvore de trabalho. Em particular, o resultado Windows 6/6 da v2.1,
+registrado na seção 11.4, pertence exclusivamente àquela versão. Na
+avaliação v2.3, o build Windows realizado pelo responsável foi aprovado,
+mas o CTest não registrou testes (`No tests were found`) porque
+`BUILD_VMTRANSLATOR_TESTS` estava desabilitada. Esse resultado não é
+classificado como PASS nem FAIL; a validação independente Windows da
+v2.3 permanece pendente.
+
+### 10.3. Avaliação funcional dos projetos oficiais
+
+Na avaliação do Incremento 06:
+
+| Conjunto | Projetos | Resultado |
+|---|---|---:|
+| Nand2Tetris Project 07 | SimpleAdd, StackTest, BasicTest, PointerTest, StaticTest | 5/5 PASS |
+| Nand2Tetris Project 08 | BasicLoop, FibonacciSeries, SimpleFunction, NestedCall, FibonacciElement, StaticsTest | 6/6 PASS |
+
+O Testador executou os projetos em um emulador Hack independente, não
+no Hack CPU Emulator oficial. Os resultados foram comparados com os
+arquivos `.cmp` oficiais. Não afirmar que a interface gráfica oficial
+ou a interpretação integral dos scripts `.tst` foi executada.
+
+### 10.4. Matriz da integração CLI
+
+A matriz CLI-06-01 a CLI-06-17 foi aprovada pelo Testador para o
+snapshot avaliado. Ela cobriu arquivo individual, `Sys.vm`, Bootstrap,
+diretórios, unidade com múltiplos arquivos, pré-análise global,
+conflitos, isolamento de `static`, prevenção de publicação parcial,
+entradas inválidas, caminhos Unicode/espaços, determinismo, falhas de
+publicação, regressão de `--compile` e `--help`, e CTest.
+
+**Ressalva CLI-06-15:** o fault injection integrado à CLI foi
+reproduzido pelo Testador em Linux, com preservação do destino anterior
+e ausência de temporário residual. No Windows, os testes nativos do
+`AssemblyPublisher` passaram, mas o mesmo cenário integrado não foi
+reproduzido. Não declarar validação desse fault injection integrado em
+ambas as plataformas.
+
+### 10.5. Parecer, proveniência e limites
+
+O parecer independente para o snapshot
+`source(7)_incremento06_cli_integracao(2).zip`, SHA-256
+`9a30a017041f1402d525671ad37b5e6d4fefb6864f438836a9d159eb732bfde9`,
+foi **APROVADO COM RESSALVAS**.
+
+O CTest Windows 6/6 e a validação de caminhos Unicode/espaços foram
+executados pelo responsável, não diretamente pelo Testador em Windows.
+A mensagem do console Windows apresentou caracteres acentuados
+corrompidos, sem impedir a resolução dos caminhos nem a publicação.
+
+O responsável encerrou formalmente o Incremento 06 em 29/11/2026,
+aceitando as ressalvas. Esse encerramento limita-se ao snapshot e ao
+escopo avaliados; não comprova commit, tag, release ou push e não
+certifica alterações posteriores.
+
+---
+
 *Documento técnico referente à estratégia de testes funcionais atualmente disponível no JackCompiler.*
+
+## 11. Avaliação posterior — AssemblyPublisher e conformidade Assembly Hack (29/11/2026)
+
+Esta seção documenta avaliações posteriores ao encerramento formal do
+Incremento 06. Os resultados do Incremento 06 permanecem preservados em
+sua seção original e não são substituídos por esta avaliação.
+
+### 11.1. Diagnóstico e evolução do AssemblyPublisher
+
+A consulta técnica do GitKeeper identificou possíveis lacunas na
+implementação POSIX original. A avaliação confirmou que a segunda
+renomeação poderia falhar sem restaurar automaticamente o destino
+original, que `std::ofstream` não demonstrava reserva exclusiva do
+temporário e que verificações prévias de existência seguidas de
+renomeações permitiam condições de corrida. Também foram identificadas
+mensagens de erro POSIX com referências indevidas à API Windows e
+insuficiência dos testes simulados para demonstrar operações nativas.
+
+A avaliação independente da primeira correção (v1) ainda identificou:
+
+- `DEF-POSIX-01`: sobrescrita de destino criado concorrentemente entre
+  movimentações;
+- `DEF-POSIX-02`: sobrescrita de caminho de backup ocupado
+  concorrentemente;
+- `DEF-POSIX-03`: falha de remoção do temporário sem diagnóstico e com
+  resíduo não informado.
+
+A v1 foi considerada insuficiente. A estratégia v2 passou a restringir
+a publicação POSIX com garantia forte ao Linux, utilizando
+`renameat2(..., RENAME_NOREPLACE)` para movimentações, nomes alternativos
+para backups ocupados e reserva do temporário com `open()` e
+`O_CREAT | O_EXCL`. O descritor permanece aberto durante a escrita por
+`write()`, com tratamento de `EINTR`, `fsync()` do arquivo e `close()`.
+Sistemas POSIX não Linux falham explicitamente com `ENOTSUP`.
+
+### 11.2. Evidências dinâmicas POSIX da v2/v2.1
+
+Na reavaliação independente Linux da v2 e na fase v2.1, o Testador
+utilizou harnesses externos e injeção determinística de falhas. Os
+cenários documentados incluíram rollback após falha da segunda
+movimentação, preservação de objetos concorrentes, colisão de nomes de
+backup e temporário, concorrência entre processos, falhas de `write`,
+`fsync` e `close`, tratamento de `EINTR` e erros de suporte a
+`renameat2`. Os cenários executados passaram nos limites descritos nos
+respectivos handoffs; a avaliação v2.1 manteve observação para falha
+simultânea de publicação e rollback, com preservação dos objetos
+recuperáveis e indicação dos caminhos.
+
+Essas evidências são históricas e específicas das versões avaliadas.
+Não devem ser apresentadas como se a matriz dinâmica completa tivesse
+sido repetida na v2.3.
+
+### 11.3. Correção da geração Assembly Hack — v2.2/v2.3
+
+A avaliação da v2.2 identificou a forma não canônica `M=M+D` para
+`add`, corrigida para `M=D+M`. A avaliação seguinte identificou também
+`M=M&D` e `M=M|D` para `and` e `or`. Na v2.3, as formas passaram a ser:
+
+| Operação VM | Forma Assembly Hack emitida |
+|---|---|
+| `add` | `M=D+M` |
+| `and` | `M=D&M` |
+| `or` | `M=D|M` |
+
+Os testes unitários, funcionais e de integração foram atualizados para
+exigir as formas canônicas e rejeitar as anteriores.
+
+### 11.4. Avaliação independente da candidata v2.3
+
+**Identificação:**
+
+- Pacote: `JackCompiler_AssemblyPublisher_v2.3_HackAssembly_logic_fix_candidate(1).zip`.
+- SHA-256: `26b0b83a59d5e204e51da103efa916106d9b6a7f8f18c9450f629995c5694d7d`.
+- Base declarada: `source(8).zip`, SHA-256
+  `e05c2570ae475274a0f1d6cbd8d65953574e65a15cd8f2ceba8afadacf3251e9`.
+
+**Linux independente — Testador:** Debian GNU/Linux 13, x86_64,
+GCC/G++ 14.2.0, CMake 3.31.6 e Python 3.13.5. Configuração limpa,
+build completo e CTest **5/5 PASS**. Os testes registrados foram:
+
+1. `comparadorxml_regression_tests`;
+2. `vmtranslator_tests`;
+3. `vmtranslator_functional_tests`;
+4. `vmtranslator_cli_integration`;
+5. `assemblypublisher_tests`.
+
+A tradução manual de uma entrada VM contendo `add`, `and` e `or`
+produziu `M=D+M`, `M=D&M` e `M=D|M`, sem as formas anteriores.
+
+**Project 07 — evidência fornecida pelo responsável:** a CLI Windows
+v2.3 traduziu SimpleAdd, StackTest, BasicTest, PointerTest e StaticTest,
+com código de saída 0 e arquivos `.asm` gerados (5/5). Os arquivos foram
+executados na IDE online oficial do Nand2Tetris CPU Emulator, usando os
+respectivos scripts `.tst`; as Diff Tables coincidiram com os arquivos
+`.cmp` (5/5). O Testador analisou hashes, registros e capturas
+fornecidos pelo responsável; não conduziu diretamente essa sessão na
+IDE online.
+
+**Windows — evidência e limite:** o responsável realizou build com
+MinGW Qt GCC 13.1.0, mas a configuração CTest então usada não registrou
+testes (`No tests were found`), pois a opção de ativação da suíte não
+estava habilitada. Esse resultado não é PASS nem FAIL de CTest Windows.
+O build/CTest Windows independente pelo Testador e a regressão dinâmica
+Windows do `AssemblyPublisher` não foram executados na avaliação v2.3.
+O CTest Windows 6/6 informado pelo responsável em avaliação anterior
+(v2.1) pertence àquela versão e não deve ser transferido como resultado
+da v2.3.
+
+### 11.5. Limites, riscos residuais e parecer
+
+Os arquivos de produção do `AssemblyPublisher`
+(`cli/include/jack/cli/assemblypublisher.h` e
+`cli/src/assemblypublisher.cpp`) foram confirmados byte a byte idênticos
+entre v2.2 e v2.3. Ainda assim, os testes dinâmicos extensos executados
+na v2.1 não foram repetidos na v2.3; o CTest Linux 5/5 não substitui
+essa matriz operacional.
+
+Permanecem os seguintes limites:
+
+- após `close()` e antes da publicação, um agente com permissão no
+diretório pode substituir o pathname temporário; a estratégia pressupõe
+um diretório de publicação confiável e controlado pelo usuário/processo;
+- não há `fsync()` explícito do diretório pai, portanto não se promete
+durabilidade da entrada do diretório após queda de energia;
+- POSIX não Linux retorna `ENOTSUP`; macOS/BSD não foram compilados e
+  validados;
+- build/CTest Windows independentes e regressão dinâmica Windows do
+  `AssemblyPublisher` permanecem pendentes.
+
+**Parecer independente v2.3: INCONCLUSIVO para o pacote completo.** As
+correções `add`, `and` e `or` foram confirmadas nos cenários avaliados,
+e o Project 07 passou nos cinco programas pela evidência fornecida pelo
+responsável. A inconclusão decorre da homologação ainda pendente do
+`AssemblyPublisher` e da validação independente Windows. Não declarar
+homologação multiplataforma integral nem transferir resultados de
+versões anteriores para a v2.3.
+
+### 11.6. Próximas validações
+
+- Configurar build Windows/MinGW limpo com
+  `BUILD_VMTRANSLATOR_TESTS=ON` e
+  `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON`.
+- Confirmar por `ctest -N` o registro dos testes esperados, incluindo
+  `assemblypublisher_windows_tests`.
+- Executar build completo e CTest Windows, registrando a proveniência.
+- Executar regressão dinâmica nativa Windows do `AssemblyPublisher`.
+- Decidir se a matriz dinâmica POSIX anterior pode ser vinculada à v2.3
+  pela identidade dos arquivos de produção ou se deve ser repetida
+  contra a árvore da candidata v2.3.
+
+Nenhuma dessas pendências autoriza, por si só, nova alteração de código.
+Se surgir defeito reproduzível, encaminhar evidência ao Desenvolvedor.

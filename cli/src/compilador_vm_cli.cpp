@@ -1,8 +1,10 @@
 #include "jack/cli/compilador_vm_cli.h"
+#include "jack/cli/assemblypublisher.h"
 
 #include "jack/lexer/analisadorlexico.h"
 #include "jack/parser/analisadorsintatico.h"
 #include "jack/vm/vmcodegenerator.h"
+#include "jack/vmtranslator/vmtranslator.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -16,12 +18,18 @@
 #include <utility>
 #include <variant>
 #include <vector>
+#include <cstdint>
+#ifndef _WIN32
+#include <cerrno>
+#include <unistd.h>
+#endif
 
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <shellapi.h>
 #endif
 
 namespace jack::cli {
@@ -38,12 +46,41 @@ struct DiagnosticLocation {
     std::size_t column = 0;
 };
 
+// Converte caminhos para UTF-8 apenas quando precisam ser apresentados ou
+// encaminhados a APIs textuais do tradutor. As operações de filesystem mantêm
+// std::filesystem::path em sua representação nativa.
+std::string pathToUtf8(const std::filesystem::path& path)
+{
+#ifdef _WIN32
+    const std::wstring native = path.native();
+    if (native.empty()) return {};
+
+    const int required = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                                              native.data(),
+                                              static_cast<int>(native.size()),
+                                              nullptr, 0, nullptr, nullptr);
+    if (required <= 0) return "<caminho Unicode indisponível>";
+
+    std::string result(static_cast<std::size_t>(required), '\0');
+    const int converted = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                                               native.data(),
+                                               static_cast<int>(native.size()),
+                                               result.data(), required,
+                                               nullptr, nullptr);
+    if (converted != required) return "<caminho Unicode indisponível>";
+    return result;
+#else
+    return path.u8string();
+#endif
+}
+
 void printUsage(std::ostream& output)
 {
     output
         << "Uso:\n"
         << "  jack_cli --compile <arquivo.jack|diretorio> [--output <diretorio>]\n"
         << "  jack_cli compile <arquivo.jack|diretorio> [-o <diretorio>]\n"
+        << "  jack_cli --translate <arquivo.vm|diretorio>\n"
         << "  jack_cli --help\n\n"
         << "Quando --output/-o não é informado, os arquivos .vm são gravados\n"
         << "no mesmo diretório do arquivo de entrada ou do diretório processado.\n"
@@ -141,7 +178,7 @@ void printDiagnostic(const char* category,
                      std::size_t line = 0,
                      std::size_t column = 0)
 {
-    std::cerr << '[' << category << "] " << source.string();
+    std::cerr << '[' << category << "] " << pathToUtf8(source);
     if (line != 0) {
         std::cerr << ':' << line;
         if (column != 0) {
@@ -276,7 +313,7 @@ bool collectInputFiles(const std::filesystem::path& input,
 {
     std::error_code filesystemError;
     if (!std::filesystem::exists(input, filesystemError) || filesystemError) {
-        error = "Caminho de entrada inexistente ou inacessível: " + input.string();
+        error = "Caminho de entrada inexistente ou inacessível: " + pathToUtf8(input);
         return false;
     }
 
@@ -443,10 +480,275 @@ bool compileOne(const std::filesystem::path& sourcePath,
     return fileSucceeded;
 }
 
+
+bool collectVmInputFiles(const std::filesystem::path& input,
+                         std::vector<std::filesystem::path>& files,
+                         bool& isDirectory, std::string& error)
+{
+    std::error_code ec;
+    if (!std::filesystem::exists(input, ec) || ec) {
+        error = "Caminho de entrada inexistente ou inacessível.";
+        return false;
+    }
+    if (std::filesystem::is_regular_file(input, ec) && !ec) {
+        isDirectory = false;
+        if (input.extension() != ".vm") {
+            error = "O arquivo de entrada deve possuir extensão .vm.";
+            return false;
+        }
+        files.push_back(input);
+        return true;
+    }
+    ec.clear();
+    if (!std::filesystem::is_directory(input, ec) || ec) {
+        error = "A entrada deve ser um arquivo .vm ou um diretório.";
+        return false;
+    }
+    isDirectory = true;
+    std::filesystem::directory_iterator it(input, ec), end;
+    if (ec) {
+        error = "Não foi possível listar o diretório: " + ec.message();
+        return false;
+    }
+    while (it != end) {
+        std::error_code entryError;
+        if (it->is_regular_file(entryError) && !entryError
+            && it->path().extension() == ".vm") {
+            files.push_back(it->path());
+        }
+        it.increment(ec);
+        if (ec) {
+            error = "Falha durante a enumeração do diretório: " + ec.message();
+            return false;
+        }
+    }
+    std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) {
+        return a.filename().native() < b.filename().native();
+    });
+    if (files.empty()) {
+        error = "O diretório não contém arquivos .vm diretamente em seu nível raiz.";
+        return false;
+    }
+    return true;
+}
+
+bool publishAssembly(const std::filesystem::path& destination,
+                     const std::string& contents, std::string& error)
+{
+    std::error_code ec;
+    const auto parent = destination.parent_path().empty()
+                            ? std::filesystem::current_path() : destination.parent_path();
+    if (!std::filesystem::is_directory(parent, ec) || ec) {
+        error = "Diretório de destino inexistente ou inacessível: " + pathToUtf8(parent);
+        return false;
+    }
+    std::filesystem::path temporary;
+    int temporaryDescriptor = -1;
+    if (!jack::cli::createExclusiveAssemblyTemporary(
+            destination, temporary, error,
+#ifndef _WIN32
+            &temporaryDescriptor
+#else
+            nullptr
+#endif
+            )) return false;
+
+    const auto api = jack::cli::makeNativeAssemblyPublicationApi();
+    const jack::cli::AssemblyTemporaryWriter writer =
+        [&temporaryDescriptor](const std::filesystem::path& path, const std::string& data,
+                              std::string& writeError) {
+#ifndef _WIN32
+            std::size_t written = 0;
+            while (written < data.size()) {
+                const ssize_t count = ::write(temporaryDescriptor, data.data() + written,
+                                              data.size() - written);
+                if (count < 0) {
+                    if (errno == EINTR) continue;
+                    writeError = "write() falhou ao gravar o Assembly temporário (código "
+                                 + std::to_string(errno) + ").";
+                    ::close(temporaryDescriptor);
+                    temporaryDescriptor = -1;
+                    return false;
+                }
+                if (count == 0) {
+                    writeError = "write() não avançou durante a gravação do Assembly temporário.";
+                    ::close(temporaryDescriptor);
+                    temporaryDescriptor = -1;
+                    return false;
+                }
+                written += static_cast<std::size_t>(count);
+            }
+            if (::fsync(temporaryDescriptor) != 0) {
+                const int code = errno;
+                ::close(temporaryDescriptor);
+                temporaryDescriptor = -1;
+                writeError = "fsync() falhou no Assembly temporário (código "
+                             + std::to_string(code) + ").";
+                return false;
+            }
+            if (::close(temporaryDescriptor) != 0) {
+                const int code = errno;
+                temporaryDescriptor = -1;
+                writeError = "close() falhou no Assembly temporário (código "
+                             + std::to_string(code) + ").";
+                return false;
+            }
+            temporaryDescriptor = -1;
+#else
+            {
+                std::ofstream output(path, std::ios::binary | std::ios::out | std::ios::trunc);
+                if (!output.is_open()) {
+                    writeError = "Não foi possível abrir o temporário para gravação.";
+                    return false;
+                }
+                output.write(data.data(), static_cast<std::streamsize>(data.size()));
+                output.flush();
+                if (!output) {
+                    writeError = "Falha durante a gravação/flush do Assembly temporário.";
+                    output.close();
+                    return false;
+                }
+                output.close();
+                if (output.fail()) {
+                    writeError = "Falha ao fechar o Assembly temporário.";
+                    return false;
+                }
+            }
+#ifdef _WIN32
+            HANDLE tempHandle = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
+                                            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (tempHandle == INVALID_HANDLE_VALUE) {
+                writeError = "Não foi possível reabrir o temporário para FlushFileBuffers (código "
+                             + std::to_string(GetLastError()) + ").";
+                return false;
+            }
+            if (!FlushFileBuffers(tempHandle)) {
+                const DWORD code = GetLastError();
+                CloseHandle(tempHandle);
+                writeError = "FlushFileBuffers falhou (código " + std::to_string(code) + ").";
+                return false;
+            }
+            CloseHandle(tempHandle);
+#endif
+#endif
+            return true;
+        };
+
+    std::string warning;
+    if (!jack::cli::writeAndPublishAssembly(temporary, destination, contents,
+                                             writer, api, error, warning))
+        return false;
+    if (!warning.empty()) std::cerr << "[AVISO] " << warning << '\n';
+    return true;
+}
+
+int translateVmInput(const std::filesystem::path& input)
+{
+    std::vector<std::filesystem::path> files;
+    bool directory = false;
+    std::string error;
+    if (!collectVmInputFiles(input, files, directory, error)) {
+        printDiagnostic("ENTRADA", input, error);
+        return 2;
+    }
+
+    const std::filesystem::path directoryName = input.lexically_normal().filename().empty()
+        ? input.lexically_normal().parent_path().filename()
+        : input.lexically_normal().filename();
+    std::filesystem::path outputName = directory ? directoryName : input.stem();
+    outputName += ".asm";
+    const std::filesystem::path destination = directory
+        ? input / outputName
+        : input.parent_path() / outputName;
+
+    // Mantém os buffers e streams vivos até translateUnit() concluir, pois
+    // VMTranslationInput guarda referências aos streams de entrada.
+    std::vector<std::string> sources;
+    std::vector<std::istringstream> streams;
+    std::vector<jack::vmtranslator::VMTranslationInput> translationInputs;
+    sources.reserve(files.size());
+    streams.reserve(files.size());
+    translationInputs.reserve(files.size());
+
+    for (const auto& file : files) {
+        sources.emplace_back();
+        if (!readSource(file, sources.back(), error)) {
+            printDiagnostic("LEITURA", file, error);
+            return 3;
+        }
+        streams.emplace_back(sources.back());
+        translationInputs.push_back({
+            std::ref(streams.back()),
+            pathToUtf8(file),
+            pathToUtf8(file.stem())
+        });
+    }
+
+    jack::vmtranslator::VMTranslationOptions options;
+    options.bootstrap = directory && std::any_of(
+        files.begin(), files.end(), [](const std::filesystem::path& file) {
+            return file.filename() == std::filesystem::path("Sys.vm");
+        });
+
+    std::ostringstream assembly;
+    jack::vmtranslator::VMTranslator translator(assembly);
+    const auto result = translator.translateUnit(translationInputs, options);
+    if (!result.success) {
+        const std::filesystem::path source = result.location.sourceName.empty()
+            ? input : std::filesystem::u8path(result.location.sourceName);
+        printDiagnostic("VM", source, result.message,
+                        result.location.line, result.location.column);
+        return 4;
+    }
+
+    const std::string contents = assembly.str();
+    if (contents.empty()) {
+        printDiagnostic("TRADUÇÃO", input,
+                        "A unidade não produziu Assembly; saída vazia não será publicada.");
+        return 4;
+    }
+    if (!publishAssembly(destination, contents, error)) {
+        printDiagnostic("PUBLICAÇÃO", destination, error);
+        return 5;
+    }
+    std::cout << "[OK] Tradução VM → Assembly concluída: "
+              << pathToUtf8(destination) << '\n';
+    return 0;
+}
+
 } // namespace
 
 int CompiladorVMCLI::executar(int argc, char* argv[]) const
 {
+    if (argc >= 2 && argv[1] != nullptr && std::string(argv[1]) == "--translate") {
+#ifdef _WIN32
+        // argv[] estreito pode usar uma página de código incompatível com
+        // caminhos Unicode. Recupera os argumentos originais em UTF-16.
+        int wideArgc = 0;
+        LPWSTR* wideArgv = CommandLineToArgvW(GetCommandLineW(), &wideArgc);
+        if (wideArgv == nullptr) {
+            std::cerr << "[USO] Não foi possível interpretar a linha de comando Unicode.\n";
+            return 2;
+        }
+
+        int result = 2;
+        if (wideArgc == 3 && wideArgv[1] != nullptr
+            && std::wstring(wideArgv[1]) == L"--translate"
+            && wideArgv[2] != nullptr && wideArgv[2][0] != L'\0') {
+            result = translateVmInput(std::filesystem::path(wideArgv[2]));
+        } else {
+            std::cerr << "[USO] Utilize: jack_cli --translate <arquivo.vm|diretorio>\n";
+        }
+        LocalFree(wideArgv);
+        return result;
+#else
+        if (argc != 3 || argv[2] == nullptr || std::string(argv[2]).empty()) {
+            std::cerr << "[USO] Utilize: jack_cli --translate <arquivo.vm|diretorio>\n";
+            return 2;
+        }
+        return translateVmInput(std::filesystem::u8path(argv[2]));
+#endif
+    }
     CommandLineOptions options;
     bool showHelp = false;
     std::string argumentError;

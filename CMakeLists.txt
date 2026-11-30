@@ -9,6 +9,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 option(BUILD_GUI "Compilar a interface gráfica Qt" ON)
 option(BUILD_XML_COMPARATOR_REGRESSION_TESTS
     "Habilitar testes de regressão do Comparador XML" OFF)
+option(BUILD_VMTRANSLATOR_TESTS
+    "Habilitar testes unitários do VMTranslator (Parte 1)" OFF)
 
 if(BUILD_GUI)
     set(CMAKE_AUTOUIC ON)
@@ -29,6 +31,13 @@ set(CORE_SOURCES
     # VM Code Generator
     core/include/jack/vm/vmcodegenerator.h
     core/src/vm/vmcodegenerator.cpp
+    # VM Translator (VM -> Hack Assembly)
+    core/include/jack/vmtranslator/vmparser.h
+    core/src/vmtranslator/vmparser.cpp
+    core/include/jack/vmtranslator/assemblycodewriter.h
+    core/src/vmtranslator/assemblycodewriter.cpp
+    core/include/jack/vmtranslator/vmtranslator.h
+    core/src/vmtranslator/vmtranslator.cpp
 
     # AST - Infraestrutura
     core/src/ast/sourcespan.cpp
@@ -216,6 +225,8 @@ endif()
 add_executable(jack_cli
     cli/src/main.cpp
     cli/src/compilador_vm_cli.cpp
+    cli/src/assemblypublisher.cpp
+    cli/include/jack/cli/assemblypublisher.h
     cli/include/jack/cli/compilador_vm_cli.h
     cli/src/terminal.cpp
     cli/include/jack/cli/terminal.h
@@ -246,6 +257,10 @@ target_link_libraries(jack_cli PRIVATE
     jack_core
 )
 
+if(WIN32)
+    target_link_libraries(jack_cli PRIVATE shell32)
+endif()
+
 
 
 
@@ -275,4 +290,70 @@ if(BUILD_XML_COMPARATOR_REGRESSION_TESTS)
         NAME comparadorxml_regression_tests
         COMMAND comparadorxml_regression_tests
     )
+endif()
+
+if(BUILD_VMTRANSLATOR_TESTS)
+    enable_testing()
+
+    add_executable(vmtranslator_tests
+        tests/vmtranslator_tests.cpp
+    )
+
+    target_link_libraries(vmtranslator_tests PRIVATE
+        jack_core
+    )
+
+    add_test(
+        NAME vmtranslator_tests
+        COMMAND vmtranslator_tests
+    )
+
+    # Testes funcionais independentes: executam o Assembly em um emulador
+    # Hack de referência implementado em Python, quando Python 3 está disponível.
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_executable(vmtranslator_functional_driver
+            tests/vmtranslator_functional_driver.cpp
+        )
+        target_link_libraries(vmtranslator_functional_driver PRIVATE jack_core)
+        add_test(
+            NAME vmtranslator_functional_tests
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/vmtranslator_functional_tests.py
+                $<TARGET_FILE:vmtranslator_functional_driver>
+        )
+    endif()
+
+    add_test(
+        NAME vmtranslator_cli_integration
+        COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:jack_cli>
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/vmtranslator_cli_integration
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/vmtranslator_cli_integration.cmake
+    )
+
+    add_executable(assemblypublisher_tests
+        tests/assemblypublisher_tests.cpp
+        cli/src/assemblypublisher.cpp
+    )
+    target_include_directories(assemblypublisher_tests PRIVATE cli/include)
+    add_test(
+        NAME assemblypublisher_tests
+        COMMAND assemblypublisher_tests
+    )
+
+    if(WIN32)
+        add_executable(assemblypublisher_windows_tests
+            tests/assemblypublisher_windows_tests.cpp
+            cli/src/assemblypublisher.cpp
+        )
+        target_include_directories(assemblypublisher_windows_tests PRIVATE cli/include)
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            target_link_options(assemblypublisher_windows_tests PRIVATE -municode)
+        endif()
+        add_test(
+            NAME assemblypublisher_windows_tests
+            COMMAND assemblypublisher_windows_tests
+        )
+    endif()
 endif()

@@ -32,11 +32,12 @@ A descrição da tabela indica a finalidade geral de cada handoff; os limites e 
 
 ## Registros complementares
 
-Os documentos abaixo apoiam a consulta e a rastreabilidade das atividades, mas não são handoffs e não definem responsabilidades de especialistas.
+Os documentos abaixo apoiam a consulta e a rastreabilidade das atividades, mas não são handoffs e não definem responsabilidades de especialistas. Os relatórios independentes são preservados como evidências originais; os handoffs resumem seus resultados sem substituir a proveniência detalhada.
 
 | Documento | Finalidade |
 |---|---|
 | [`relatorio_testes_vmcodegenerator.md`](relatorio_testes_vmcodegenerator.md) | Registro dos testes e da validação do VMCodeGenerator, com resultados, proveniência das evidências e limitações do escopo validado. |
+| [`relatorios/`](relatorios/) | Relatórios independentes preservados como evidência documental das avaliações da VMTranslator Parte 2 (Incrementos 03, 04 e 06). |
 
 ## Entrega ao concluir
 

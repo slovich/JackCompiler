@@ -13,9 +13,10 @@ e a listagem de tokens. A segunda apresenta o XML sintático gerado e sua
 estrutura hierárquica.
 
 Este manual descreve o funcionamento e a organização visual da interface
-em seu estado atual. A geração de código VM é um fluxo documentado no
-manual da CLI e não deve ser confundida com as funcionalidades gráficas
-descritas aqui.
+em seu estado atual. A compilação Jack → VM (`--compile`) e a tradução
+VM → Assembly Hack (`--translate`) são operações não interativas
+documentadas no manual da CLI; nenhuma delas é disponibilizada pela
+interface gráfica descrita aqui.
 
 ## 2. Janela principal
 

@@ -82,7 +82,10 @@ da AST, o realce léxico e a exportação dos documentos XML.
 
 Na interface de linha de comando, o apoio envolveu a organização do
 menu, a implementação dos fluxos de análise e exportação, a execução
-automatizada de testes e o processamento de arquivos Jack em lote.
+automatizada de testes e o processamento de arquivos Jack em lote. Em
+etapas posteriores, também houve apoio à integração dos fluxos não
+interativos de compilação Jack → VM (`--compile`) e tradução VM → Assembly
+Hack (`--translate`).
 
 ### 2.6. Testes, depuração e validação
 
@@ -98,6 +101,16 @@ pelo desenvolvedor, que verificou o comportamento no ambiente do
 projeto. Os resultados observados foram analisados com apoio da IA,
 quando necessário. A aprovação de um conjunto específico de testes não
 foi tratada como comprovação de cobertura integral do compilador.
+
+Na VMTranslator, o apoio abrangeu a discussão e a implementação incremental
+do parser de comandos VM, da emissão de Assembly Hack, do fluxo de controle,
+das declarações de funções e variáveis locais, dos protocolos de chamada e
+retorno, do Bootstrap, da integração com a CLI e da publicação segura dos
+arquivos gerados. Também houve apoio à análise das especificações, à
+preparação de cenários de teste e à interpretação dos pareceres
+independentes. A execução e a proveniência de cada teste permanecem
+atribuídas aos agentes ou ao responsável que efetivamente os realizaram,
+conforme os registros do projeto.
 
 ### 2.7. Controle de versão e documentação
 
@@ -194,8 +207,9 @@ adequação aos requisitos do compilador.
 
 A utilização de Inteligência Artificial contribuiu para apoiar o
 desenvolvimento do JackCompiler em diferentes dimensões, incluindo
-implementação, organização arquitetural, depuração, testes, continuidade
-do contexto e documentação.
+implementação das análises Jack, geração Jack → VM, tradução VM → Assembly
+Hack, organização arquitetural, depuração, testes, continuidade do
+contexto e documentação.
 
 O processo permitiu explorar ferramentas modernas de assistência à
 programação em um projeto concreto de desenvolvimento de software,

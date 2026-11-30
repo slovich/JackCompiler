@@ -6,8 +6,9 @@
 organização de commits\
 **Ambiente local informado:** Windows 11 / PowerShell\
 **Diretório de trabalho:** `E:\Projetos\Compiladores\compilador`\
-**Última atualização:** 30 de novembro de 2026 (consolidação documental
-e preparação do versionamento da VMTranslator / AssemblyPublisher)
+**Última atualização:** 30 de novembro de 2026 (consolidação documental,
+publicação do commit documental e revisão estrutural da VMTranslator /
+AssemblyPublisher)
 
 ------------------------------------------------------------------------
 
@@ -1150,3 +1151,243 @@ evidências, não uma autorização para modificar o repositório. O estado
 real do checkout deve ser novamente verificado antes de qualquer
 operação Git. Fatos históricos, resultados relatados, decisões aprovadas
 e pendências devem permanecer claramente diferenciados.
+
+
+------------------------------------------------------------------------
+
+## 17. Atualização posterior — publicação documental e revisão da VMTranslator / AssemblyPublisher
+
+### 17.1. Commit documental publicado
+
+Após a consolidação dos nove documentos, foi criado e publicado o commit:
+
+- Hash: `1feac9b`
+- Mensagem: `docs: atualizar documentação da VMTranslator e do AssemblyPublisher`
+- Conteúdo: nove documentos, 8.803 inserções e 987 remoções.
+- Push: concluído com confirmação do remoto:
+  `46bc138..1feac9b  main -> main`.
+
+O commit contém exclusivamente:
+
+- `docs/contexto/decisoes-e-pendencias.md`
+- `docs/contexto/estado-atual.md`
+- `docs/contexto/handoffs/analista.md`
+- `docs/contexto/handoffs/desenvolvedor.md`
+- `docs/contexto/handoffs/gitkeeper.md`
+- `docs/contexto/handoffs/testador.md`
+- `docs/tecnico/arquitetura.md`
+- `docs/tecnico/testes.md`
+- `docs/usuario/manual-cli.md`
+
+Não foram incluídos código, testes ou relatórios de implementação nesse commit.
+
+A confirmação de push foi recebida. Não houve `fetch`. Não foi fornecida uma nova saída de `git status` após o push; portanto, não afirmar com base apenas nessa confirmação que todas as referências locais foram posteriormente verificadas.
+
+Nenhuma tag ou GitHub Release foi criada nessa operação.
+
+### 17.2. Fotografia do checkout após o commit e antes do push
+
+A última saída completa de `git status --short --branch`, recebida após o commit `1feac9b` e antes do push, mostrou:
+
+- Branch: `main`.
+- Relação local: `main...origin/main [ahead 1]`.
+- Índice/staging: vazio.
+- Oito arquivos rastreados modificados, ainda fora do commit.
+- Vinte e dois arquivos não rastreados.
+
+Arquivos rastreados modificados:
+
+- `CMakeLists.txt`
+- `README.md`
+- `cli/src/compilador_vm_cli.cpp`
+- `docs/contexto/README.md`
+- `docs/contexto/handoffs/README.md`
+- `docs/desenvolvimento/uso-de-inteligencia-artificial.md`
+- `docs/instalacao/compilacao.md`
+- `docs/usuario/manual-gui.md`
+
+Arquivos não rastreados:
+
+- `cli/include/jack/cli/assemblypublisher.h`
+- `cli/src/assemblypublisher.cpp`
+- `core/include/jack/vmtranslator/assemblycodewriter.h`
+- `core/include/jack/vmtranslator/translationsymbols.h`
+- `core/include/jack/vmtranslator/vmparser.h`
+- `core/include/jack/vmtranslator/vmtranslator.h`
+- `core/src/vmtranslator/assemblycodewriter.cpp`
+- `core/src/vmtranslator/vmparser.cpp`
+- `core/src/vmtranslator/vmtranslator.cpp`
+- `docs/contexto/handoffs/relatorios/README.md`
+- `docs/contexto/handoffs/relatorios/relatorio_avaliacao_independente_vmtranslator_incremento03_2026-11-29.md`
+- `docs/contexto/handoffs/relatorios/relatorio_avaliacao_independente_vmtranslator_incremento04_2026-11-29.md`
+- `docs/contexto/handoffs/relatorios/relatorio_avaliacao_independente_vmtranslator_incremento06_2026-11-29.md`
+- `docs/contexto/limpeza-artefatos-raiz.md`
+- `docs/desenvolvimento/relatorio_correcao_geracao_assembly_hack_v2_2.md`
+- `docs/desenvolvimento/relatorio_correcao_geracao_assembly_hack_v2_3.md`
+- `tests/assemblypublisher_tests.cpp`
+- `tests/assemblypublisher_windows_tests.cpp`
+- `tests/vmtranslator_cli_integration.cmake`
+- `tests/vmtranslator_functional_driver.cpp`
+- `tests/vmtranslator_functional_tests.py`
+- `tests/vmtranslator_tests.cpp`
+
+Essa fotografia é histórica, anterior ao push. As alterações acima não foram incluídas no commit `1feac9b`. O push confirmou apenas a publicação desse commit documental. Antes de qualquer operação Git posterior, solicitar nova fotografia do estado do checkout.
+
+### 17.3. Revisão estrutural inicial da implementação
+
+O usuário forneceu o diff de `CMakeLists.txt` e `cli/src/compilador_vm_cli.cpp`, salvo localmente como:
+
+`E:\Projetos\Compiladores\diff_implementacao_vmtranslator.txt`
+
+A revisão estrutural identificou a seguinte organização:
+
+- `VMParser`: leitura, interpretação e validação dos comandos VM.
+- `AssemblyCodeWriter`: emissão de Assembly Hack.
+- `VMTranslator`: coordenação da tradução.
+- `AssemblyPublisher`: publicação/substituição do arquivo `.asm`.
+- CLI: opção `--translate`, coleta das entradas, coordenação da tradução e publicação.
+
+O fluxo observado no diff inclui:
+
+- entrada por arquivo `.vm` ou diretório;
+- enumeração não recursiva dos arquivos `.vm` diretamente no diretório;
+- ordenação dos arquivos pelo nome;
+- ativação do Bootstrap quando a entrada é diretório e contém `Sys.vm`;
+- geração do arquivo `.asm` no diretório de entrada;
+- tratamento específico de caminhos Unicode no Windows;
+- integração dos testes pela opção `BUILD_VMTRANSLATOR_TESTS`.
+
+A descrição original dessa opção CMake dizia habilitar testes unitários da VMTranslator, embora ela também habilitasse testes funcionais, integração CLI e testes do AssemblyPublisher. Esse detalhe foi encaminhado para avaliação do Desenvolvedor.
+
+Essa revisão foi estrutural e baseada no diff fornecido; não foi execução de testes nem certificação funcional independente.
+
+### 17.4. Pacote de fontes inicialmente revisado
+
+O pacote fornecido pelo usuário:
+
+`fontes_vmtranslator_assemblypublisher.zip`
+
+- Tamanho: 34.886 bytes.
+- SHA-256:
+  `9dd9f65c1b93cebf3009f8a389edeb0801cb29e1e5089dcae3b77225d0c73155`.
+- Continha 15 arquivos de cabeçalho, implementação e testes.
+- A integridade do ZIP foi conferida.
+
+A revisão estrutural identificou dois pontos para avaliação especializada:
+
+1. A determinação do nome de saída para entradas de diretório `.` e `..` poderia produzir nomes inesperados (`..asm` e `...asm`), pois `lexically_normal().filename()` pode retornar literalmente `.` ou `..`. A integração CLI não cobria esses casos.
+2. Em `tests/assemblypublisher_tests.cpp`, a condição `#ifndef _WIN32` abrangia três testes dependentes de `renameat2(RENAME_NOREPLACE)`, que é estratégia Linux-only, e um teste de reserva exclusiva baseado em `open(O_CREAT | O_EXCL)`, que é POSIX genérico. Era necessário distinguir as plataformas sem introduzir fallback para macOS/BSD.
+
+Também foi apontada a descrição excessivamente estreita da opção `BUILD_VMTRANSLATOR_TESTS`.
+
+### 17.5. Avaliação e pacote corretivo do Desenvolvedor
+
+O Desenvolvedor respondeu aos três apontamentos e preparou um pacote corretivo de cinco arquivos. O usuário informou expressamente que **não substituiu esses arquivos no checkout** e solicitou que as conclusões fossem registradas neste handoff para encaminhamento ao Analista.
+
+Pacote recebido:
+
+`JackCompiler_GitKeeper_revisao_tecnica_VMTranslator_AssemblyPublisher(1).zip`
+
+- Cinco entradas.
+- Tamanho: 74.895 bytes.
+- SHA-256:
+  `86ee10e00683c0783888ab97a51bbf1978b127d97a6d2a364ca3bde194151b48`.
+
+Arquivos incluídos no pacote:
+
+1. `CMakeLists.txt`
+2. `cli/src/compilador_vm_cli.cpp`
+3. `tests/assemblypublisher_tests.cpp`
+4. `tests/vmtranslator_cli_integration.cmake`
+5. `docs/contexto/handoffs/desenvolvedor.md`
+
+O Desenvolvedor classificou os três pontos como confirmados e informou as seguintes correções propostas:
+
+**Ponto A — nome de saída para `.` e `..`**
+
+- O Desenvolvedor confirmou que a condição anterior para `filename()` vazio não tratava os componentes especiais `.` e `..`.
+- O pacote propõe utilizar `std::filesystem::canonical()` nesses casos para obter o nome do diretório resolvido.
+- Foram acrescentados dois cenários à integração CLI, um para `.` e outro para `..`.
+- Para a raiz do sistema de arquivos, que não possui nome final, o pacote propõe diagnóstico em vez de publicar arquivo com nome ambíguo.
+- O comportamento para arquivos VM individuais e diretórios convencionais foi declarado preservado.
+
+**Ponto B — guards dos testes POSIX**
+
+- Três testes dependentes de `renameat2(RENAME_NOREPLACE)` foram restringidos a `#if defined(__linux__)`.
+- O teste de reserva exclusiva com `open(O_CREAT | O_EXCL)` permanece sob `#ifndef _WIN32`.
+- Os testes com APIs simuladas permanecem disponíveis em todas as plataformas.
+- O Desenvolvedor informou que `cli/src/assemblypublisher.cpp` não foi alterado e que não introduziu fallback para macOS/BSD.
+
+**Ponto C — descrição CMake**
+
+- A descrição proposta para `BUILD_VMTRANSLATOR_TESTS` passou a ser:
+  `Habilitar testes unitários, funcionais e de integração do VMTranslator e testes do AssemblyPublisher`.
+- O Desenvolvedor informou que a opção continua habilitando os mesmos targets e suítes.
+
+A revisão estrutural do GitKeeper conferiu o pacote, seus cinco caminhos, integridade e coerência geral dos ajustes. O pacote foi considerado estruturalmente adequado para ser encaminhado ao Analista. Essa conclusão não substitui a decisão analítica sobre a necessidade, especificação e aceitação das correções.
+
+Um detalhe editorial não bloqueador identificado na revisão: algumas mensagens internas dos testes Linux mantêm o rótulo `POSIX`, embora os testes estejam agora restritos a Linux.
+
+### 17.6. Evidências de validação relatadas pelo Desenvolvedor
+
+O Desenvolvedor informou ter executado configuração, compilação e CTest em:
+
+- Linux x86_64, kernel 6.18.57;
+- GCC/G++ 14.2.0;
+- CMake 3.31.6.
+
+Com ambas as opções de testes habilitadas:
+
+- `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON`
+- `BUILD_VMTRANSLATOR_TESTS=ON`
+
+Resultado relatado: **5/5 PASS**, abrangendo:
+
+- `comparadorxml_regression_tests`;
+- `vmtranslator_tests`;
+- `vmtranslator_functional_tests`;
+- `vmtranslator_cli_integration`;
+- `assemblypublisher_tests`.
+
+Os dois cenários novos de nomeação e os testes nativos Linux e POSIX genérico foram declarados executados e aprovados pelo Desenvolvedor.
+
+Proveniência obrigatória: esses resultados são relato da execução do Desenvolvedor nesta revisão, não avaliação independente do Testador nem execução do GitKeeper.
+
+O Desenvolvedor declarou não ter executado build ou CTest Windows nessa revisão, nem testes nativos macOS/BSD. Não declarar esses ambientes validados com base no resultado Linux.
+
+### 17.7. Decisão do responsável e encaminhamento ao Analista
+
+O responsável esclareceu a divisão de competências:
+
+- O GitKeeper cuida de commits, pushes e publicação de Releases.
+- A competência para decidir, implementar e validar correções de build pertence ao Analista, Desenvolvedor e Testador.
+- O responsável afirmou que a build atual já foi testada em todos os cenários do projeto aos quais será submetida e passou sem erros.
+- Não deseja iniciar agora outra mudança de build nem reabrir o ciclo de validação por iniciativa do GitKeeper.
+- O responsável não substituiu os cinco arquivos do pacote corretivo no checkout.
+- Solicitou que o GitKeeper registre os achados em seu handoff para que, quando encaminhado ao Analista, este avalie a necessidade de implementar as correções propostas.
+
+Portanto, a próxima ação especializada é encaminhar este handoff ao Analista. O Analista deverá avaliar os três pontos, confrontar as propostas do Desenvolvedor com os requisitos e decisões documentados e decidir se há necessidade de implementação, rejeição ou ajuste das propostas.
+
+O pacote corretivo permanece como artefato de avaliação. Não está aplicado no checkout, não está staged, não foi commitado e não foi publicado. Não instruir o usuário a substituí-lo ou incorporá-lo antes da decisão dos agentes competentes.
+
+A afirmação do responsável sobre aprovação da build nos cenários previstos deve ser registrada como declaração do responsável. Ela não deve ser transformada automaticamente em homologação independente nem usada para apagar pareceres anteriores INCONCLUSIVOS relativos a escopos de validação diferentes.
+
+### 17.8. Limites de atuação do GitKeeper neste ciclo
+
+O GitKeeper não deve:
+
+- solicitar nova build ou execução de testes por iniciativa própria;
+- modificar os cinco arquivos do pacote corretivo;
+- decidir sozinho que os apontamentos exigem correção;
+- substituir a avaliação do Analista, Desenvolvedor ou Testador;
+- misturar a decisão sobre correções com autorização para staging ou commit;
+- adicionar qualquer dos cinco arquivos ao índice sem revisão do resultado dos agentes e autorização expressa;
+- presumir que a revisão estrutural equivale a homologação funcional.
+
+Depois da decisão dos agentes especializados, o GitKeeper retoma sua atribuição: conferir o estado real do checkout, revisar os diffs destinados ao versionamento, organizar commits, solicitar autorização explícita e publicar somente o que for autorizado.
+
+Nenhuma operação Git foi executada durante a revisão dos pacotes corretivos. Nenhum arquivo do checkout foi substituído por iniciativa do GitKeeper. Nenhuma tag ou Release foi criada nesta etapa.
+
+------------------------------------------------------------------------
+
+**Regra de integridade complementar:** o pacote corretivo do Desenvolvedor é uma proposta técnica aguardando avaliação do Analista; os arquivos correspondentes não foram aplicados ao checkout. O histórico Git permanece separado das evidências de build/teste e das decisões de homologação.

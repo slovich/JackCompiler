@@ -23,6 +23,7 @@ Uma divergência não deve ser corrigida silenciosamente. Deve ser registrada, a
 | [`estado-atual.md`](estado-atual.md) | Fotografia técnica do projeto, vinculada à referência de repositório indicada no próprio documento. |
 | [`decisoes-e-pendencias.md`](decisoes-e-pendencias.md) | Registro de decisões confirmadas, pendências e divergências conhecidas. |
 | [`protocolo-integracao.md`](protocolo-integracao.md) | Regras de comunicação, coordenação e integração entre as frentes de trabalho. |
+| [`limpeza-artefatos-raiz.md`](limpeza-artefatos-raiz.md) | Classificação dos artefatos transitórios da raiz e destino dos relatórios independentes preservados. |
 | [`handoffs/`](handoffs/) | Instruções iniciais, responsabilidades e limites de atuação dos agentes especialistas, incluindo Analista, Desenvolvedor, Testador, Revisor, GitKeeper e UX Designer. |
 
 ## Documentação oficial
@@ -53,3 +54,12 @@ Ao atualizar documentos de contexto, identificar, sempre que aplicável:
 Não apresentar uma informação como verificada se ela decorrer apenas de relato, hipótese ou histórico de conversa. Distinguir explicitamente esses níveis de evidência.
 
 Alterações nos documentos oficiais, commits, releases ou operações no repositório dependem de autorização explícita do responsável pelo projeto.
+
+
+## Relatórios independentes
+
+Os relatórios independentes de avaliação são preservados em
+[`handoffs/relatorios/`](handoffs/relatorios/). Eles complementam os
+handoffs dos especialistas e mantêm a proveniência detalhada das
+avaliações; não substituem os registros consolidados de estado e
+decisões.

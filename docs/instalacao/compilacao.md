@@ -56,8 +56,9 @@ cd JackCompiler
 
 A versão CLI não depende do Qt. Isso é possível porque o núcleo do
 compilador (`jack_core`) é implementado em C++ independente da interface
-gráfica. A geração de código VM integrada à CLI faz parte desse núcleo e
-não exige uma dependência gráfica adicional.
+gráfica. Os fluxos Jack → VM (`--compile`) e VM → Assembly Hack
+(`--translate`) utilizam o núcleo e não exigem dependência gráfica
+adicional.
 
 Para configurar uma compilação somente da CLI, utilize `BUILD_GUI=OFF`.
 
@@ -129,7 +130,45 @@ ou CDATA e uma declaração DTD efetiva. O resultado histórico de 1/1
 teste aprovado refere-se a esse conjunto específico, não à execução de
 toda a suíte do projeto.
 
-### 3.5. Distribuição da CLI no Windows com MinGW
+### 3.5. Testes de regressão da VMTranslator
+
+A suíte de testes da VMTranslator é opcional e pode ser habilitada com
+`BUILD_VMTRANSLATOR_TESTS=ON`. Para uma configuração de avaliação que
+inclua os testes da VMTranslator e do Comparador XML:
+
+```powershell
+& "C:\Qt\Tools\CMake_64\bin\cmake.exe" -S . -B build-cli `
+    -DBUILD_GUI=OFF `
+    -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON `
+    -DBUILD_VMTRANSLATOR_TESTS=ON `
+    -G "MinGW Makefiles" `
+    -DCMAKE_CXX_COMPILER="C:/Qt/Tools/mingw1310_64/bin/g++.exe" `
+    -DCMAKE_MAKE_PROGRAM="C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe"
+```
+
+Compile os alvos necessários:
+
+```powershell
+& "C:\Qt\Tools\CMake_64\bin\cmake.exe" --build build-cli --target `
+    jack_cli vmtranslator_tests vmtranslator_functional_driver `
+    assemblypublisher_tests comparadorxml_regression_tests `
+    assemblypublisher_windows_tests
+```
+
+Execute os testes registrados:
+
+```powershell
+& "C:\Qt\Tools\CMake_64\bin\ctest.exe" --test-dir build-cli --output-on-failure
+```
+
+O conjunto exato de testes registrados depende da plataforma e das
+opções de configuração. `assemblypublisher_windows_tests` é específico
+de Windows. A avaliação do Incremento 06 registrou CTest 5/5 em Linux
+pelo Testador e 6/6 em Windows conforme execução fornecida pelo
+responsável; esses resultados históricos não substituem a execução na
+árvore que estiver sendo compilada.
+
+### 3.6. Distribuição da CLI no Windows com MinGW
 
 Em builds Windows com compilador GNU/MinGW, o CMake aplica
 `-static-libgcc` e `-static-libstdc++` somente ao alvo `jack_cli`.

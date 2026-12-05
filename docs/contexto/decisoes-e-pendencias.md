@@ -343,3 +343,71 @@ escopo.
   `e05c2570ae475274a0f1d6cbd8d65953574e65a15cd8f2ceba8afadacf3251e9`.
 - Não há commit, tag, release ou push confirmado para a candidata v2.3.
   A inclusão documental não constitui autorização para essas operações.
+
+
+## Distribuição Linux da CLI 0.5 — decisões e pendências (05/12/2026)
+
+### Decisões aprovadas
+
+1. A primeira distribuição Linux da CLI será fornecida em arquivo
+   `.tar.gz`, com o nome `jack-cli-compiler-linux-x64.tar.gz`.
+2. Não será produzido pacote `.deb` nesta etapa.
+3. A instalação local padrão será em `~/.local/`, sem exigir privilégios
+   administrativos.
+4. A instalação global opcional será em `/usr/local/` e exigirá
+   privilégios administrativos.
+5. Está prevista a criação de `Makefile` e script `makeinstall` com
+   operações de instalação, remoção, ajuda e configuração de `PREFIX`;
+   verificação de dependências e permissões; funcionamento offline; e
+   remoção limitada aos arquivos do JackCompiler, sem alteração
+   silenciosa de configurações do usuário.
+6. O conteúdo final do pacote, os procedimentos e os mecanismos de
+   instalação só serão documentados como disponíveis após implementação
+   e validação.
+7. Os arquivos `LICENSE` (GPL-3.0-or-later) e `LICENSE.pt-BR`
+   (tradução não oficial e informativa) já estão presentes na raiz do
+   projeto, conforme confirmação do responsável. O texto original em
+   inglês é a referência dos termos da licença.
+8. O aviso de licença MIT da pugixml 1.16, mantido junto à dependência
+   em `third_party/pugixml/`, deve ser preservado quando essa dependência
+   ou seus arquivos forem redistribuídos.
+9. As atualizações documentais serão preparadas neste fluxo; staging,
+   commits, tags, releases e envio ao GitHub são responsabilidade do
+   agente GitKeeper.
+
+### Homologação informada
+
+A referência é o commit `23c14ddabaa35d5f1bcd5d05c92c583870867da0`,
+Ubuntu Server 24.04.5 LTS, AMD64/x86-64, GCC/G++ 13.3.0 e CMake 3.28.3.
+
+Com GUI desabilitada e `BUILD_XML_COMPARATOR_REGRESSION_TESTS` e
+`BUILD_VMTRANSLATOR_TESTS` habilitadas, o responsável informou build
+aprovado e CTest 5/5. As saídas `readelf --version-info` e `ldd` do
+executável foram fornecidas e estão resumidas em
+`docs/instalacao/instalacao-linux.md` e `docs/tecnico/testes.md`.
+
+### Pendências antes de fechar a documentação de distribuição
+
+- Confirmar inventário e estrutura interna do `.tar.gz` real.
+- Testar extração limpa e execução independente de `jack_cli`.
+- Implementar e testar `Makefile` e `makeinstall`.
+- Validar instalação local, global, `PREFIX`, permissões e remoção segura.
+- Os arquivos `LICENSE` (GPL-3.0-or-later) e `LICENSE.pt-BR`
+  (tradução não oficial, informativa) já existem na raiz do projeto,
+  conforme confirmação do responsável. Os arquivos recebidos para esta
+  revisão foram conferidos e correspondem aos artefatos de licença
+  anteriormente aprovados; não é necessário recriá-los nem copiá-los
+  para o pacote de revisão documental.
+- Antes da publicação, conferir no `.tar.gz` real a presença e a
+  integridade do `LICENSE` e dos avisos de terceiros aplicáveis. A
+  dependência pugixml 1.16 está em `third_party/pugixml/` e seu aviso de
+  licença MIT deve ser preservado na distribuição pertinente.
+- Solicitar ao GitKeeper confirmação de tag, release, assets e estado
+  publicado no GitHub.
+
+### Limites de compatibilidade
+
+A homologação informada é restrita ao Ubuntu Server 24.04.5 LTS,
+AMD64/x86-64. Os máximos de símbolos identificados são GLIBC 2.38,
+GLIBCXX 3.4.32 e CXXABI 1.3.9. Esses valores não constituem, isoladamente,
+uma matriz de distribuições suportadas.

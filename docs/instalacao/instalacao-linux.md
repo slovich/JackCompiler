@@ -93,9 +93,15 @@ resolveu as seguintes dependências:
 
 A inspeção não apresentou dependência dinâmica de Qt. A pugixml 1.16 é
 compilada como biblioteca estática privada do `jack_core`, conforme o
-CMake disponibilizado. A saída de `ldd` caracteriza a resolução no
-Ubuntu de homologação; em outro sistema, a resolução deve ser verificada
-novamente.
+CMake disponibilizado. Como o código da dependência é incorporado
+estaticamente ao executável, o pacote binário distribuído deverá preservar
+também o aviso de copyright e a licença MIT original da pugixml,
+disponíveis no repositório em `third_party/pugixml/LICENSE.md`. Esse aviso
+deve acompanhar a licença principal do JackCompiler; a vinculação estática
+não elimina essa obrigação de preservação.
+
+A saída de `ldd` caracteriza a resolução no Ubuntu de homologação; em
+outro sistema, a resolução deve ser verificada novamente.
 
 ## 6. Compatibilidade e limites
 
@@ -161,7 +167,9 @@ registrar as evidências abaixo:
 5. validação de instalação local, instalação global, `PREFIX` e remoção;
 6. comprovação de que a remoção não apaga arquivos alheios ao JackCompiler
    nem altera configurações do usuário;
-7. conferência dos arquivos de licença e dos avisos de terceiros no
-   pacote final;
+7. conferência, no pacote final, da licença principal `LICENSE`
+   (GPL-3.0-or-later), da tradução informativa `LICENSE.pt-BR` e do aviso
+   MIT original da pugixml (`third_party/pugixml/LICENSE.md` ou cópia
+   fiel), preservando seus respectivos textos e avisos;
 8. confirmação pelo agente GitKeeper da situação de tag, release e
    publicação no GitHub.

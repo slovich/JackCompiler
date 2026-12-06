@@ -368,9 +368,12 @@ escopo.
    (tradução não oficial e informativa) já estão presentes na raiz do
    projeto, conforme confirmação do responsável. O texto original em
    inglês é a referência dos termos da licença.
-8. O aviso de licença MIT da pugixml 1.16, mantido junto à dependência
-   em `third_party/pugixml/`, deve ser preservado quando essa dependência
-   ou seus arquivos forem redistribuídos.
+8. A pugixml 1.16 é compilada estaticamente e vinculada ao `jack_core`.
+   Por isso, a distribuição binária do JackCompiler deverá incluir o
+   aviso de copyright e a licença MIT original da dependência, preservando
+   o arquivo `third_party/pugixml/LICENSE.md` (ou uma cópia fiel). Esse
+   aviso deve acompanhar a licença principal do projeto e não pode ser
+   omitido sob o argumento de que não há biblioteca dinâmica separada.
 9. As atualizações documentais serão preparadas neste fluxo; staging,
    commits, tags, releases e envio ao GitHub são responsabilidade do
    agente GitKeeper.
@@ -399,9 +402,11 @@ executável foram fornecidas e estão resumidas em
   anteriormente aprovados; não é necessário recriá-los nem copiá-los
   para o pacote de revisão documental.
 - Antes da publicação, conferir no `.tar.gz` real a presença e a
-  integridade do `LICENSE` e dos avisos de terceiros aplicáveis. A
-  dependência pugixml 1.16 está em `third_party/pugixml/` e seu aviso de
-  licença MIT deve ser preservado na distribuição pertinente.
+  integridade do `LICENSE` (GPL-3.0-or-later), de `LICENSE.pt-BR`
+  (tradução informativa) e do aviso de copyright/licença MIT da pugixml
+  1.16 (`third_party/pugixml/LICENSE.md` ou cópia fiel). Como a pugixml
+  é vinculada estaticamente ao `jack_core`, o aviso MIT deverá acompanhar
+  a distribuição binária, mesmo sem biblioteca dinâmica separada.
 - Solicitar ao GitKeeper confirmação de tag, release, assets e estado
   publicado no GitHub.
 

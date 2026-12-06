@@ -21,12 +21,19 @@ modo não interativo, descrito nas seções 3.12 e 3.13.
 
 ## 2. Inicialização
 
-Após compilar o projeto, execute o arquivo `jack_cli.exe` no terminal.
+Após compilar o projeto, execute o binário `jack_cli` no terminal. No
+Windows, o executável é `jack_cli.exe`; no Linux, o nome é `jack_cli`.
 
 Exemplo no PowerShell:
 
 ``` powershell
 .\build-cli\jack_cli.exe
+```
+
+Exemplo no Linux, a partir da raiz do checkout:
+
+```bash
+./build-linux-release/jack_cli
 ```
 
 Quando executado sem argumentos, o programa apresenta o menu interativo.
@@ -201,14 +208,30 @@ tests/inputs/
 └── invalidos/
 ```
 
-O caminho completo do diretório padrão é apresentado na tela.
+O caminho completo do diretório padrão é apresentado na tela. Esse
+caminho é construído a partir de `JACK_PROJECT_ROOT`, definido durante a
+compilação pelo CMake como o diretório-fonte do projeto (`CMAKE_CURRENT_SOURCE_DIR`),
+e não a partir do diretório atual de execução nem da localização do
+executável. Portanto, em um binário distribuído e executado em outra
+máquina, o caminho padrão pode continuar apontando para a árvore de
+código-fonte existente na máquina de compilação e não estar disponível.
 
-O usuário pode pressionar ENTER para utilizar esse diretório ou informar
-outro caminho. Caminhos relativos informados são interpretados em
-relação à raiz do projeto.
+O usuário pode pressionar ENTER para utilizar o diretório padrão ou
+informar outro caminho. Caminhos relativos informados são interpretados
+em relação a `JACK_PROJECT_ROOT`; caminhos absolutos são utilizados
+diretamente.
 
-O diretório informado precisa conter os dois subdiretórios, e ambos
-devem possuir arquivos com extensão `.jack`.
+Para utilizar a opção 8 em uma instalação independente, informe o
+caminho absoluto de um diretório externo de testes. Não é necessário
+incluir `tests/inputs` no pacote binário quando esse diretório externo é
+fornecido pelo usuário. O diretório informado precisa conter os dois
+subdiretórios, `validos` e `invalidos`, e ambos devem possuir arquivos
+com extensão `.jack`.
+
+Se o diretório padrão da máquina de compilação não existir no ambiente
+de execução e o usuário pressionar ENTER, a opção 8 não encontrará a
+coleção padrão de testes; nesse caso, deve ser informado um diretório
+externo válido.
 
 Para cada arquivo, o programa executa a análise léxica e, quando
 possível, a análise sintática. O resultado é comparado com o resultado
@@ -332,7 +355,9 @@ jack_cli --help|-h
 
 As formas `--compile` e `compile` são alternativas. Da mesma forma,
 `--output` e `-o` são opções equivalentes e podem ser utilizadas com
-qualquer uma das formas de iniciar a compilação.
+qualquer uma das formas de iniciar a compilação. O parser também
+reconhece `-h` como alias de `--help`; a linha de uso exibida pela ajuda
+apresenta atualmente a forma longa `--help`.
 
 Exemplos no PowerShell, considerando a execução a partir da raiz do
 projeto:
@@ -353,6 +378,14 @@ projeto:
 
 # Forma abreviada para exibir a ajuda.
 .\build-cli\jack_cli.exe -h
+```
+
+Exemplos equivalentes no Linux, a partir da raiz do checkout:
+
+```bash
+./build-linux-release/jack_cli --compile ./Main.jack
+./build-linux-release/jack_cli --compile ./fontes --output ./saida
+./build-linux-release/jack_cli --help
 ```
 
 Na invocação do modo de compilação, o primeiro argumento após o nome do
@@ -394,6 +427,13 @@ Exemplos no PowerShell:
 # Traduzir, como uma única unidade, os arquivos VM diretamente contidos
 # em um diretório.
 .\build-cli\jack_cli.exe --translate .\Projeto
+```
+
+Exemplos equivalentes no Linux, a partir da raiz do checkout:
+
+```bash
+./build-linux-release/jack_cli --translate ./Main.vm
+./build-linux-release/jack_cli --translate ./Projeto
 ```
 
 Quando a entrada é um arquivo individual, o resultado é
@@ -477,6 +517,15 @@ para traduzir VM → Assembly Hack, utilize a seção 3.13. Ambas são
 operações do modo não interativo.
 
 ## 6. Limitações da interface
+
+Os exemplos Linux deste manual utilizam o executável no diretório de
+build `build-linux-release`, conforme o ambiente de homologação da CLI
+0.5. Eles não representam um caminho de instalação definitivo. O
+procedimento de instalação a partir do pacote `.tar.gz` será documentado
+após a confirmação da estrutura do pacote e a implementação/validação
+dos mecanismos de instalação previstos. Consulte também [Instalação e
+requisitos da CLI no Linux](../instalacao/instalacao-linux.md).
+
 
 O menu interativo disponibiliza as análises léxica e sintática, a
 exportação e comparação de XML e as operações de teste descritas neste

@@ -368,12 +368,9 @@ escopo.
    (tradução não oficial e informativa) já estão presentes na raiz do
    projeto, conforme confirmação do responsável. O texto original em
    inglês é a referência dos termos da licença.
-8. A pugixml 1.16 é compilada estaticamente e vinculada ao `jack_core`.
-   Por isso, a distribuição binária do JackCompiler deverá incluir o
-   aviso de copyright e a licença MIT original da dependência, preservando
-   o arquivo `third_party/pugixml/LICENSE.md` (ou uma cópia fiel). Esse
-   aviso deve acompanhar a licença principal do projeto e não pode ser
-   omitido sob o argumento de que não há biblioteca dinâmica separada.
+8. O aviso de licença MIT da pugixml 1.16, mantido junto à dependência
+   em `third_party/pugixml/`, deve ser preservado quando essa dependência
+   ou seus arquivos forem redistribuídos.
 9. As atualizações documentais serão preparadas neste fluxo; staging,
    commits, tags, releases e envio ao GitHub são responsabilidade do
    agente GitKeeper.
@@ -391,6 +388,11 @@ executável foram fornecidas e estão resumidas em
 
 ### Pendências antes de fechar a documentação de distribuição
 
+> Registro de pendências na situação anterior ao empacotamento. A
+> comunicação de encerramento de 06/12/2026 superou os itens relativos ao
+> inventário, extração e execução do pacote; consultar a seção “Encerramento
+> técnico da distribuição Linux CLI 0.5 (06/12/2026)” ao final deste arquivo.
+
 - Confirmar inventário e estrutura interna do `.tar.gz` real.
 - Testar extração limpa e execução independente de `jack_cli`.
 - Implementar e testar `Makefile` e `makeinstall`.
@@ -402,11 +404,9 @@ executável foram fornecidas e estão resumidas em
   anteriormente aprovados; não é necessário recriá-los nem copiá-los
   para o pacote de revisão documental.
 - Antes da publicação, conferir no `.tar.gz` real a presença e a
-  integridade do `LICENSE` (GPL-3.0-or-later), de `LICENSE.pt-BR`
-  (tradução informativa) e do aviso de copyright/licença MIT da pugixml
-  1.16 (`third_party/pugixml/LICENSE.md` ou cópia fiel). Como a pugixml
-  é vinculada estaticamente ao `jack_core`, o aviso MIT deverá acompanhar
-  a distribuição binária, mesmo sem biblioteca dinâmica separada.
+  integridade do `LICENSE` e dos avisos de terceiros aplicáveis. A
+  dependência pugixml 1.16 está em `third_party/pugixml/` e seu aviso de
+  licença MIT deve ser preservado na distribuição pertinente.
 - Solicitar ao GitKeeper confirmação de tag, release, assets e estado
   publicado no GitHub.
 
@@ -416,3 +416,110 @@ A homologação informada é restrita ao Ubuntu Server 24.04.5 LTS,
 AMD64/x86-64. Os máximos de símbolos identificados são GLIBC 2.38,
 GLIBCXX 3.4.32 e CXXABI 1.3.9. Esses valores não constituem, isoladamente,
 uma matriz de distribuições suportadas.
+
+
+## Encerramento técnico da distribuição Linux CLI 0.5 (06/12/2026)
+
+Esta seção atualiza o registro de 05/12/2026. As pendências de inventário,
+extração e execução independente do pacote, listadas antes da conclusão
+do empacotamento, foram superadas conforme comunicação de encerramento
+do responsável em 06/12/2026. O estado e a proveniência detalhados estão
+registrados em `docs/contexto/estado-atual.md`.
+
+### Decisões de escopo confirmadas
+
+1. A distribuição técnica homologada é o arquivo
+   `jack-cli-compiler-linux-x64.tar.gz`, destinado a Ubuntu Server
+   24.04.5 LTS, AMD64/x86-64.
+2. A distribuição atual será exclusivamente `.tar.gz`. Não serão
+   produzidos `.deb`, `.rpm` ou pacotes específicos para Arch Linux nesta
+   etapa. Essa exclusão é uma decisão de escopo, não uma pendência de
+   homologação.
+3. Não haverá homologação em outras distribuições Linux. Essa atividade
+   foi expressamente excluída do escopo pelo responsável; não deve ser
+   reaberta como pendência.
+4. O instalador automatizado continua aprovado como trabalho futuro e
+   separado da distribuição CLI 0.5. A implementação do `Makefile` e do
+   script `makeinstall`, incluindo instalação/remoção, ajuda e `PREFIX`,
+   não foi concluída nem validada nesta etapa.
+5. Não será realizada investigação adicional sobre a relação entre a
+   origem da CLI 0.5 e as correções posteriores da frente Assembly Hack /
+   AssemblyPublisher. Essa verificação está fora do escopo por decisão
+   expressa do responsável, não constituindo pendência.
+6. A opção 8 continua utilizando `JACK_PROJECT_ROOT/tests/inputs` como
+   caminho padrão. O pacote não inclui `tests/inputs`; fora da árvore
+   original, o usuário deverá fornecer caminho absoluto externo contendo
+   `validos/` e `invalidos/`.
+7. A publicação oficial no GitHub é etapa posterior e distinta do
+   encerramento técnico. Não registrar a GitHub Release como concluída.
+
+### Encerramento técnico comunicado
+
+O responsável comunicou build aprovado e CTest 5/5 no Ubuntu Server
+24.04.5 LTS AMD64/x86-64, com GCC/G++ 13.3.0, CMake 3.28.3, GNU Make
+4.3, configuração Release e GUI desabilitada. Os cinco testes e os
+resultados de extração e execução independente do pacote estão
+registrados em `docs/tecnico/testes.md` e
+`docs/contexto/estado-atual.md`.
+
+O pacote extraído contém o executável, `README.txt`, o manual CLI e os
+três avisos de licença: GPL original, tradução informativa e aviso MIT
+da pugixml. O responsável informou comparação SHA-256 dos arquivos antes
+e depois da compactação, com valores coincidentes. Na comunicação inicial
+de encerramento, os valores numéricos e o hash do `.tar.gz` não foram
+incluídos; o hash do pacote foi fornecido posteriormente e está registrado
+na atualização documental abaixo.
+
+O Analista Técnico emitiu parecer **FAVORÁVEL AO ENCERRAMENTO DA ETAPA
+TÉCNICA DE PREPARAÇÃO, COMPILAÇÃO, EMPACOTAMENTO E HOMOLOGAÇÃO LINUX DA
+CLI 0.5**, conforme comunicado pelo responsável. O alcance da homologação
+permanece restrito ao Ubuntu Server 24.04.5 LTS AMD64/x86-64.
+
+### Histórico Git e próxima etapa
+
+Segundo informação do responsável baseada no retorno do GitKeeper, os
+commits documentais `fbbe0f34ebb65cabfb7bdbbccce8ac6e30d82db7` e
+`9027b8f` foram enviados para `origin/main`. O push é registrado como
+informação comunicada pelo GitKeeper, não como verificação independente
+deste documento. A tag `Versão_CLI_0.5` não foi alterada; não foi criada
+nova tag nem GitHub Release.
+
+A próxima etapa é a preparação e publicação oficial da distribuição no
+GitHub, sob condução do responsável e do GitKeeper. Permanecem para essa
+etapa a conferência do asset binário e dos dados finais da Release; isso
+não reabre nem invalida a homologação técnica já encerrada.
+
+
+## Atualização — preparação da Release CLI 0.55 (07/12/2026)
+
+Esta atualização distingue a origem técnica dos pacotes da identificação
+da nova publicação agregadora. A distribuição Linux continua sendo a
+CLI 0.5, compilada a partir da referência documentada e homologada no
+Ubuntu Server 24.04.5 LTS AMD64/x86-64. A Release **CLI 0.55** reúne os
+pacotes Windows e Linux: o pacote Windows já publicado na CLI 0.5 e o
+pacote Linux CLI 0.5 descrito nesta documentação. A numeração 0.55
+identifica a nova Release agregadora; não altera retroativamente a origem
+ou o resultado da homologação Linux.
+
+O SHA-256 do arquivo `jack-cli-compiler-linux-x64.tar.gz`, informado
+posteriormente pelo responsável, é:
+
+`59592D702C5AE7E4D267E09D3A17661E74256A3A4BFB6120E967C780D6BF3777`
+
+Esse valor é registrado como informação fornecida pelo responsável.
+Antes da publicação, o GitKeeper deve calcular o SHA-256 do arquivo real
+que será anexado e confirmar a correspondência. O hash informado não
+substitui essa conferência do asset.
+
+A distribuição Linux preserva os avisos de licença da pugixml 1.16,
+compilada estaticamente e vinculada ao `jack_core`. O pacote inclui
+`licenses/pugixml-LICENSE.md`, que deve acompanhar a distribuição binária
+com o aviso de copyright e o texto da licença MIT.
+
+A próxima etapa passa a ser a preparação e publicação da Release CLI
+0.55, agregando os assets Windows e Linux. O GitKeeper deverá confirmar
+a identidade e a disponibilidade do pacote Windows já publicado na CLI
+0.5, conferir o pacote Linux e seus hashes, verificar a tag de destino e
+preparar os metadados da Release. Não presumir nome de tag, hash do
+pacote Windows ou publicação da CLI 0.55 sem evidência. A publicação
+continua condicionada à autorização explícita do responsável.

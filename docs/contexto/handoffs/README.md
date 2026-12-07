@@ -21,6 +21,7 @@ O handoff define o escopo inicial, mas não substitui a verificação do estado 
 | Documento | Frente |
 |---|---|
 | [`analista.md`](analista.md) | Análise e avaliação técnica. |
+| [`arquiteto-documentacao.md`](arquiteto-documentacao.md) | Integração de contexto, consistência documental e transição para publicação. |
 | [`auditoria-documental.md`](auditoria-documental.md) | Auditoria de consistência, precisão e organização documental. |
 | [`desenvolvedor.md`](desenvolvedor.md) | Implementação e evolução do código. |
 | [`gitkeeper.md`](gitkeeper.md) | Inspeção do estado Git, organização de alterações e preparação de commits, respeitando as autorizações recebidas. |

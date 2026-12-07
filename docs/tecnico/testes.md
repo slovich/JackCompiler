@@ -692,3 +692,101 @@ versões anteriores para a v2.3.
 
 Nenhuma dessas pendências autoriza, por si só, nova alteração de código.
 Se surgir defeito reproduzível, encaminhar evidência ao Desenvolvedor.
+
+
+## 12. Homologação da distribuição Linux CLI 0.5
+
+A homologação da distribuição Linux 0.5 foi informada para o commit
+`23c14ddabaa35d5f1bcd5d05c92c583870867da0`, em Ubuntu Server 24.04.5
+LTS, AMD64/x86-64, com GCC/G++ 13.3.0 e CMake 3.28.3. A configuração
+utilizou `BUILD_GUI=OFF`,
+`BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON` e
+`BUILD_VMTRANSLATOR_TESTS=ON`.
+
+O build foi aprovado e o CTest registrou **5/5 testes aprovados**:
+
+| Teste registrado | Resultado informado |
+|---|---|
+| `comparadorxml_regression_tests` | PASS |
+| `vmtranslator_tests` | PASS |
+| `vmtranslator_functional_tests` | PASS |
+| `vmtranslator_cli_integration` | PASS |
+| `assemblypublisher_tests` | PASS |
+
+A configuração CMake registra `vmtranslator_functional_tests` quando
+Python 3 é encontrado. `assemblypublisher_windows_tests` é específico
+de Windows e, portanto, não integra os cinco testes da homologação
+Linux.
+
+### 12.1. Inspeção do executável
+
+O executável `build-linux-release/jack_cli` foi identificado como ELF
+64-bit para x86-64. A inspeção com `readelf --version-info` encontrou
+como maiores versões referenciadas `GLIBC_2.38`, `GLIBCXX_3.4.32` e
+`CXXABI_1.3.9`. No ambiente de homologação, a GLIBC instalada era 2.39
+e a biblioteca `libstdc++.so.6` disponibilizava até `GLIBCXX_3.4.33`.
+
+A execução de `ldd` no mesmo executável resolveu `libstdc++.so.6`,
+`libm.so.6`, `libgcc_s.so.1`, `libc.so.6`,
+`/lib64/ld-linux-x86-64.so.2` e `linux-vdso.so.1`. Não foram
+apresentadas dependências dinâmicas de Qt. A pugixml é compilada como
+biblioteca estática privada, conforme a configuração CMake.
+
+### 12.2. Proveniência e limites
+
+As versões ABI e a saída de `ldd` foram fornecidas pelo responsável a
+partir do ambiente Ubuntu de homologação. O registro confirma as
+características observadas do binário e daquele ambiente; não representa
+uma matriz de testes em outras distribuições ou arquiteturas.
+
+O resultado CTest 5/5 está associado à configuração Linux informada.
+Não deve ser confundido com os resultados históricos de testes Windows,
+nem interpretado como prova de cobertura exaustiva do compilador ou de
+todas as dependências de execução em sistemas diferentes.
+
+### 12.3. Empacotamento e execução após extração
+
+Em comunicação de encerramento de 06/12/2026, o responsável informou que
+o pacote `jack-cli-compiler-linux-x64.tar.gz` foi produzido e extraído
+fora da árvore original do projeto, no ambiente Ubuntu Server 24.04.5
+LTS AMD64/x86-64. Foram relatadas as seguintes verificações:
+
+- extração do arquivo compactado;
+- permissão de execução de `jack_cli`;
+- execução de `./jack_cli --help`;
+- inicialização do menu interativo;
+- comparação dos hashes SHA-256 dos arquivos antes da compactação e após
+a extração, com valores coincidentes.
+
+A estrutura comunicada do pacote contém `jack_cli`, `README.txt`,
+`docs/manual-cli.md` e `licenses/` com `LICENSE`, `LICENSE.pt-BR` e
+`pugixml-LICENSE.md`. A comunicação inicial não incluiu os valores
+individuais dos hashes nem o hash do arquivo `.tar.gz`. O SHA-256 do
+pacote foi fornecido posteriormente pelo responsável:
+
+`59592D702C5AE7E4D267E09D3A17661E74256A3A4BFB6120E967C780D6BF3777`
+
+O valor é registrado como informação comunicada pelo responsável; não
+foi recalculado pelo Testador nesta avaliação. Os valores individuais dos
+arquivos internos não foram fornecidos, e o GitKeeper deverá confirmar o
+hash do asset efetivo antes da publicação.
+
+A proveniência dessas verificações é o relato do responsável pelo
+projeto. Elas não constituem execução independente pelo Testador nem
+nova execução de CTest. Também não demonstram instalação automatizada:
+o `Makefile` e o script `makeinstall`, incluindo instalação local/global,
+`PREFIX` e remoção, permanecem como trabalho futuro aprovado.
+
+### 12.4. Limites e encerramento da homologação
+
+A etapa técnica de preparação, compilação, empacotamento e homologação
+Linux da CLI 0.5 foi encerrada com parecer **FAVORÁVEL AO ENCERRAMENTO**
+do Analista Técnico, conforme comunicado pelo responsável em 06/12/2026.
+O encerramento está limitado ao Ubuntu Server 24.04.5 LTS AMD64/x86-64 e
+às evidências descritas nesta seção. Não representa homologação em outras
+distribuições, arquiteturas ou ambientes.
+
+A ausência de `.deb`, `.rpm` ou pacotes para Arch Linux decorre de decisão
+de escopo do responsável, não de falha de homologação. A publicação no
+GitHub é uma etapa posterior e não altera o parecer técnico de
+encerramento.

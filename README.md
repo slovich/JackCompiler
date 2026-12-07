@@ -199,6 +199,7 @@ procedimentos de desenvolvimento sem sobrecarregar este arquivo.
 ### Instalação e compilação
 
 -   [Instruções de compilação](docs/instalacao/compilacao.md)
+-   [Instalação e requisitos da CLI no Linux](docs/instalacao/instalacao-linux.md)
 
 ### Manuais de utilização
 
@@ -276,6 +277,38 @@ independente e comparados com os arquivos `.cmp` oficiais. CTest: Linux
 relatada pelo responsável. As ressalvas de CLI-06-15, proveniência
 Windows e uso de emulador independente permanecem registradas. O
 encerramento do incremento não equivale a publicação Git.
+
+## Distribuição Linux da CLI
+
+A primeira distribuição Linux da CLI 0.5 tem como referência de
+homologação o commit `23c14ddabaa35d5f1bcd5d05c92c583870867da0`, em
+Ubuntu Server 24.04.5 LTS (AMD64/x86-64). Nesse ambiente, a configuração
+sem GUI e com os testes de regressão habilitados foi compilada com GCC
+13.3.0 e CMake 3.28.3; o CTest registrou cinco testes aprovados.
+
+O executável homologado requer símbolos até `GLIBC_2.38`,
+`GLIBCXX_3.4.32` e `CXXABI_1.3.9`. As dependências dinâmicas resolvidas
+no ambiente de homologação foram `libstdc++.so.6`, `libm.so.6`,
+`libgcc_s.so.1`, `libc.so.6` e o carregador ELF
+`/lib64/ld-linux-x86-64.so.2`. A pugixml está incorporada estaticamente
+e a CLI não depende do Qt.
+
+Esses dados caracterizam o executável e o ambiente efetivamente
+homologado; não constituem certificação de compatibilidade com outras
+distribuições Linux. O pacote `jack-cli-compiler-linux-x64.tar.gz` foi
+produzido, extraído e testado fora da árvore original do projeto. Ele
+contém o executável, o README do pacote, o manual da CLI e os avisos de
+licença do projeto e da pugixml. A instalação automatizada permanece
+como trabalho futuro aprovado e não faz parte desta distribuição. Consulte
+[Instalação e requisitos da CLI no Linux](docs/instalacao/instalacao-linux.md).
+
+A Release **CLI 0.55** reúne os pacotes de distribuição das duas
+plataformas: o pacote Windows já publicado na CLI 0.5 e o pacote Linux
+cuja origem técnica e homologação permanecem identificadas como CLI 0.5.
+Assim, CLI 0.55 identifica a publicação agregadora; não representa uma
+nova compilação ou uma nova homologação do binário Linux. A publicação da
+Release e a conferência final de seus assets devem ser confirmadas no
+GitHub.
 
 ## Contexto acadêmico
 

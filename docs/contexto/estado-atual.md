@@ -497,3 +497,219 @@ continua dependendo de verificação pelo GitKeeper.
   v2.3”.
 - Pacote candidato v2.3: SHA-256
   `26b0b83a59d5e204e51da103efa916106d9b6a7f8f18c9450f629995c5694d7d`.
+
+
+## Atualização — homologação da distribuição Linux CLI 0.5
+
+> Fotografia documental anterior ao encerramento do empacotamento em
+> 06/12/2026. As pendências de extração e execução independente registradas
+> nesta seção foram posteriormente superadas; consultar “Encerramento
+> técnico — distribuição Linux CLI 0.5 (06/12/2026)” ao final deste arquivo.
+>
+> Registro documental preparado com base nas informações e saídas
+> fornecidas pelo responsável em 05/12/2026. A integração no checkout e
+> a situação de publicação devem ser verificadas pelo agente GitKeeper.
+
+### Referência de homologação
+
+- Versão de distribuição: CLI 0.5.
+- Commit de referência informado: `23c14ddabaa35d5f1bcd5d05c92c583870867da0`.
+- Sistema: Ubuntu Server 24.04.5 LTS (Noble Numbat), AMD64/x86-64.
+- GCC/G++: 13.3.0.
+- CMake: 3.28.3.
+- Configuração: `BUILD_GUI=OFF`,
+  `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON` e
+  `BUILD_VMTRANSLATOR_TESTS=ON`.
+- Build: aprovado conforme informação do responsável.
+- CTest: 5/5 PASS, com `comparadorxml_regression_tests`,
+  `vmtranslator_tests`, `vmtranslator_functional_tests`,
+  `vmtranslator_cli_integration` e `assemblypublisher_tests`.
+
+### Características do binário
+
+O executável `build-linux-release/jack_cli` foi identificado como ELF
+64-bit x86-64. A inspeção de versionamento de símbolos indicou máximos
+`GLIBC_2.38`, `GLIBCXX_3.4.32` e `CXXABI_1.3.9`. No ambiente examinado,
+a GLIBC instalada era 2.39 e a libstdc++ disponibilizava até
+`GLIBCXX_3.4.33`.
+
+A saída de `ldd` apresentou `libstdc++.so.6`, `libm.so.6`,
+`libgcc_s.so.1`, `libc.so.6`, `/lib64/ld-linux-x86-64.so.2` e
+`linux-vdso.so.1`. Não foi apresentada dependência dinâmica do Qt. A
+pugixml 1.16 está configurada como biblioteca estática privada de
+`jack_core`.
+
+### Distribuição e pendências
+
+Foi definido o formato `.tar.gz`, com nome
+`jack-cli-compiler-linux-x64.tar.gz`, sem pacote `.deb` nesta etapa. A
+instalação local padrão prevista é `~/.local/`; a instalação global
+opcional é `/usr/local/` e requer privilégios administrativos.
+
+A implementação do `Makefile` e do script `makeinstall`, incluindo
+instalação, remoção, ajuda e `PREFIX`, permanece pendente. Também não
+foram incorporadas nesta homologação evidências de inventário final do
+arquivo compactado, extração em diretório limpo ou execução independente
+após extração. Não declarar esses procedimentos como disponíveis até
+serem implementados e testados.
+
+Os requisitos ABI identificados não certificam compatibilidade com
+outras distribuições Linux. O ambiente homologado e os limites estão
+detalhados em `docs/instalacao/instalacao-linux.md`; os resultados de
+teste estão registrados em `docs/tecnico/testes.md`.
+
+A referência de commit informada não comprova, por si só, a existência
+de tag, release ou publicação. Essa situação deve ser confirmada pelo
+agente GitKeeper, sem inferência a partir deste registro documental.
+
+
+## Encerramento técnico — distribuição Linux CLI 0.5 (06/12/2026)
+
+> Atualização baseada na comunicação de encerramento fornecida pelo
+> responsável pelo projeto em 06/12/2026. Os resultados de build, CTest,
+> empacotamento e execução após extração são registrados com a proveniência
+> comunicada; não foram reexecutados pelo Arquiteto de Documentação.
+
+### Identificação e origem
+
+- Distribuição: JackCompiler CLI 0.5 para Linux.
+- Tag de origem informada: `Versão_CLI_0.5`.
+- Commit de origem informado: `23c14ddabaa35d5f1bcd5d05c92c583870867da0`.
+- Ambiente: Ubuntu Server 24.04.5 LTS, AMD64/x86-64, em máquina virtual
+  Oracle VirtualBox, instalação mínima sem interface gráfica.
+- Ferramentas: GCC/G++ 13.3.0, CMake 3.28.3 e GNU Make 4.3.
+- Configuração: Release, `BUILD_GUI=OFF`, com
+  `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON` e
+  `BUILD_VMTRANSLATOR_TESTS=ON`.
+- O responsável informou que o código-fonte não precisou ser modificado
+  para viabilizar a compilação Linux.
+
+### Build, testes e características
+
+A compilação foi informada como concluída com sucesso. O CTest registrou
+**5/5 PASS**: `comparadorxml_regression_tests`, `vmtranslator_tests`,
+`vmtranslator_functional_tests`, `vmtranslator_cli_integration` e
+`assemblypublisher_tests`. `assemblypublisher_windows_tests` não se aplica
+a execução Linux.
+
+O executável é ELF 64-bit x86-64, dinamicamente vinculado, sem dependência
+dinâmica do Qt. A pugixml 1.16 está vinculada estaticamente. Os requisitos
+ABI identificados permanecem `GLIBC_2.38` e `GLIBCXX_3.4.32` (além de
+`CXXABI_1.3.9`, conforme inspeção anteriormente registrada). A CLI e o
+`jack_core` são independentes do Qt; a GUI do projeto continua utilizando
+Qt Widgets.
+
+A distribuição foi homologada exclusivamente no Ubuntu Server 24.04.5
+LTS AMD64/x86-64. Não será realizada homologação em outras distribuições
+por decisão de escopo do responsável. Os requisitos ABI não devem ser
+interpretados como certificação de compatibilidade universal.
+
+### Pacote binário entregue para a etapa de publicação
+
+O responsável informou a produção do arquivo
+`jack-cli-compiler-linux-x64.tar.gz`, com a seguinte estrutura:
+
+```text
+jack-cli-compiler-linux-x64/
+├── jack_cli
+├── README.txt
+├── docs/
+│   └── manual-cli.md
+└── licenses/
+    ├── LICENSE
+    ├── LICENSE.pt-BR
+    └── pugixml-LICENSE.md
+```
+
+O pacote foi extraído e testado fora da árvore original do projeto. Foram
+relatadas a verificação da permissão de execução, a execução de
+`./jack_cli --help`, a inicialização do menu interativo e a comparação
+dos hashes dos arquivos antes da compactação e após a extração, com
+valores coincidentes. O SHA-256 do arquivo `.tar.gz`, fornecido
+posteriormente pelo responsável, é:
+
+`59592D702C5AE7E4D267E09D3A17661E74256A3A4BFB6120E967C780D6BF3777`
+
+O valor foi comunicado pelo responsável e ainda deverá ser conferido pelo
+GitKeeper contra o arquivo real que será anexado à Release.
+
+A opção 8 do menu mantém o caminho padrão derivado de
+`JACK_PROJECT_ROOT`; fora da árvore de origem, o usuário pode fornecer
+um caminho absoluto externo com as subpastas `validos/` e `invalidos/`.
+`tests/inputs` não foi incluído no pacote, conforme decisão comunicada.
+
+### Decisões de escopo e trabalhos futuros
+
+- A distribuição atual é exclusivamente `.tar.gz`.
+- A produção de `.deb`, `.rpm` e pacotes para Arch Linux ou outras
+  distribuições foi descartada para esta etapa.
+- A ausência desses formatos é uma decisão de escopo, não uma pendência
+  técnica.
+- O instalador automatizado continua aprovado como trabalho futuro,
+  separado da distribuição atual. A implementação de `Makefile` e
+  `makeinstall`, com `make install`, `make uninstall`, `make help` e
+  controle por `PREFIX`, não integra o pacote homologado e não deve ser
+  descrita como disponível.
+- Não será feita investigação adicional sobre a relação entre a origem
+  da CLI 0.5 e as correções posteriores da frente Assembly Hack /
+  AssemblyPublisher; essa verificação foi expressamente definida como
+  fora do escopo e não é pendência desta entrega.
+
+### Parecer técnico e publicação
+
+O responsável comunicou que o Analista Técnico emitiu parecer
+**FAVORÁVEL AO ENCERRAMENTO DA ETAPA TÉCNICA DE PREPARAÇÃO, COMPILAÇÃO,
+EMPACOTAMENTO E HOMOLOGAÇÃO LINUX DA CLI 0.5**. O encerramento técnico
+não equivale à publicação oficial.
+
+Segundo informação transmitida pelo responsável com base no retorno do
+GitKeeper, as atualizações documentais foram publicadas em `origin/main`
+por meio dos commits `fbbe0f34ebb65cabfb7bdbbccce8ac6e30d82db7`
+(`docs: documentar distribuição Linux da CLI 0.5`) e `9027b8f`
+(`docs: refinar documentação da CLI Linux 0.5`). Esses identificadores e
+o push são registrados como informação comunicada pelo GitKeeper; não
+foram verificados diretamente pelo Arquiteto nesta atualização.
+
+A tag `Versão_CLI_0.5` não foi alterada. Não foi criada nova tag nem
+GitHub Release até a data da comunicação. A preparação e publicação da
+Release constituem a próxima etapa, sob responsabilidade do responsável
+e do GitKeeper.
+
+### Proveniência e limites deste registro
+
+O handoff do Analista incluído na base documental consultada está
+atualizado até 29/11/2026 e não contém esta etapa Linux. O parecer
+favorável de encerramento é, portanto, registrado aqui conforme a
+comunicação do responsável em 06/12/2026, sem atribuir ao handoff anterior
+conteúdo que ele não contém. Uma versão atualizada do handoff do Analista
+poderá complementar a rastreabilidade quando for disponibilizada.
+
+Esta atualização não altera o código-fonte, a configuração de build, a
+tag existente ou o estado de publicação. Ela consolida o encerramento
+técnico informado e prepara a transição documental para a publicação.
+
+
+## Preparação da Release CLI 0.55 — atualização de 07/12/2026
+
+A identificação CLI 0.55 corresponde à nova Release agregadora dos
+pacotes Windows e Linux. Ela reúne o pacote Windows já publicado na CLI
+0.5 e o pacote Linux cuja origem técnica permanece CLI 0.5, com
+homologação restrita ao Ubuntu Server 24.04.5 LTS AMD64/x86-64. A
+identificação da Release não altera a tag de origem, o commit de
+referência nem o parecer de homologação do binário Linux.
+
+O SHA-256 informado pelo responsável para
+`jack-cli-compiler-linux-x64.tar.gz` é:
+
+`59592D702C5AE7E4D267E09D3A17661E74256A3A4BFB6120E967C780D6BF3777`
+
+O hash é registrado como dado comunicado pelo responsável; sua
+correspondência com o asset efetivo deverá ser confirmada pelo GitKeeper
+antes da publicação. Não há, neste registro, hash ou nome de arquivo
+confirmado para o pacote Windows, nem confirmação de que a Release CLI
+0.55 já tenha sido criada ou publicada.
+
+A próxima etapa documental e operacional é preparar a Release CLI 0.55,
+conferindo o pacote Windows já publicado na CLI 0.5, o pacote Linux
+homologado, os hashes dos assets e a tag de destino. A publicação depende
+de autorização explícita do responsável.

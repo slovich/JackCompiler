@@ -2,14 +2,15 @@
 
 ## 1. Escopo
 
-Este documento registra o ambiente homologado, os requisitos binários
-identificados e as decisões de distribuição da interface de linha de
-comando (CLI) do JackCompiler 0.5 para Linux x86-64.
+Este documento registra o ambiente homologado, os requisitos binários,
+o conteúdo da distribuição `.tar.gz` e as decisões de instalação da
+interface de linha de comando (CLI) do JackCompiler 0.5 para Linux
+AMD64/x86-64.
 
-O documento não presume que mecanismos de instalação automatizada já
-estejam disponíveis. A implementação do `Makefile`, do script
-`makeinstall` e dos procedimentos de instalação/remoção permanece uma
-etapa pendente de desenvolvimento e validação.
+A distribuição compactada foi preparada e homologada no escopo descrito
+neste documento. Isso não significa que exista um instalador automatizado:
+a implementação do `Makefile`, do script `makeinstall` e dos procedimentos
+de instalação/remoção permanece como trabalho futuro aprovado.
 
 ## 2. Distribuição prevista
 
@@ -23,10 +24,37 @@ etapa pendente de desenvolvimento e validação.
 | Instalação local padrão | `~/.local/` |
 | Instalação global opcional | `/usr/local/` |
 
-A estrutura interna definitiva do arquivo compactado e a lista final de
-arquivos distribuídos ainda precisam ser conferidas no pacote produzido.
-Não se deve inferir a presença de scripts, manuais, licenças ou outros
-arquivos apenas a partir da estrutura proposta durante o planejamento.
+A estrutura do pacote produzido e testado foi informada pelo responsável
+como:
+
+```text
+jack-cli-compiler-linux-x64/
+├── jack_cli
+├── README.txt
+├── docs/
+│   └── manual-cli.md
+└── licenses/
+    ├── LICENSE
+    ├── LICENSE.pt-BR
+    └── pugixml-LICENSE.md
+```
+
+O pacote contém o executável, instruções de apresentação e uso, o manual
+da CLI e os avisos de licença aplicáveis. `LICENSE` contém a GPL-3.0-or-later;
+`LICENSE.pt-BR` é uma tradução informativa não oficial. `pugixml-LICENSE.md`
+preserva o aviso de copyright e o texto da licença MIT da pugixml 1.16,
+compilada estaticamente e vinculada ao `jack_core`. Esse aviso deve
+acompanhar a distribuição binária.
+
+O responsável informou que os arquivos foram conferidos por SHA-256
+antes e depois da compactação, com valores coincidentes. O SHA-256 do
+arquivo `.tar.gz`, fornecido posteriormente pelo responsável, é:
+
+`59592D702C5AE7E4D267E09D3A17661E74256A3A4BFB6120E967C780D6BF3777`
+
+Esse valor deverá ser conferido pelo GitKeeper contra o arquivo efetivo
+antes da publicação. Os valores individuais dos arquivos internos não
+foram fornecidos.
 
 ## 3. Ambiente de homologação
 
@@ -93,15 +121,9 @@ resolveu as seguintes dependências:
 
 A inspeção não apresentou dependência dinâmica de Qt. A pugixml 1.16 é
 compilada como biblioteca estática privada do `jack_core`, conforme o
-CMake disponibilizado. Como o código da dependência é incorporado
-estaticamente ao executável, o pacote binário distribuído deverá preservar
-também o aviso de copyright e a licença MIT original da pugixml,
-disponíveis no repositório em `third_party/pugixml/LICENSE.md`. Esse aviso
-deve acompanhar a licença principal do JackCompiler; a vinculação estática
-não elimina essa obrigação de preservação.
-
-A saída de `ldd` caracteriza a resolução no Ubuntu de homologação; em
-outro sistema, a resolução deve ser verificada novamente.
+CMake disponibilizado. A saída de `ldd` caracteriza a resolução no
+Ubuntu de homologação; em outro sistema, a resolução deve ser verificada
+novamente.
 
 ## 6. Compatibilidade e limites
 
@@ -150,26 +172,40 @@ existam evidências de implementação e testes. A sintaxe exata para
 selecionar a modalidade global e definir `PREFIX` também deverá ser
 confirmada na implementação.
 
-A extração e a estrutura efetiva do pacote precisam ser verificadas
-antes da publicação de um procedimento manual definitivo.
+A extração e a estrutura do pacote foram verificadas pelo responsável,
+conforme registrado acima. Isso não equivale à implementação ou validação
+de um instalador automatizado; o procedimento de instalação/remoção por
+GNU Make e `makeinstall` permanece como trabalho futuro aprovado.
 
-## 8. Verificações pendentes para fechar a distribuição
+## 8. Validações concluídas e trabalhos futuros
 
-Antes de considerar concluída a documentação operacional do pacote,
-registrar as evidências abaixo:
+O responsável informou que o pacote `.tar.gz` real foi extraído e testado
+fora da árvore original do projeto. Foram verificados:
 
-1. inventário real dos arquivos incluídos em
-   `jack-cli-compiler-linux-x64.tar.gz`;
-2. extração do arquivo em diretório limpo e execução independente de
-   `jack_cli --help`;
-3. teste de ao menos um fluxo funcional da CLI após a extração;
-4. implementação e testes do `Makefile` e do script `makeinstall`;
-5. validação de instalação local, instalação global, `PREFIX` e remoção;
-6. comprovação de que a remoção não apaga arquivos alheios ao JackCompiler
-   nem altera configurações do usuário;
-7. conferência, no pacote final, da licença principal `LICENSE`
-   (GPL-3.0-or-later), da tradução informativa `LICENSE.pt-BR` e do aviso
-   MIT original da pugixml (`third_party/pugixml/LICENSE.md` ou cópia
-   fiel), preservando seus respectivos textos e avisos;
-8. confirmação pelo agente GitKeeper da situação de tag, release e
-   publicação no GitHub.
+- extração do arquivo compactado;
+- permissão de execução do binário;
+- execução de `./jack_cli --help`;
+- inicialização do menu interativo;
+- integridade dos arquivos por SHA-256, com coincidência entre os valores
+  anteriores à compactação e os calculados após a extração.
+
+Essas verificações comprovam os procedimentos relatados para o pacote
+produzido. Não representam uma nova execução de CTest nem uma homologação
+em outra distribuição Linux. O SHA-256 do `.tar.gz` foi fornecido
+posteriormente pelo responsável e está registrado na seção 2; os valores
+individuais dos arquivos internos não foram fornecidos.
+
+Permanecem como trabalho futuro aprovado, mas fora da distribuição atual:
+
+1. implementar o `Makefile` e o script `makeinstall`;
+2. validar instalação local em `~/.local/` e instalação global em
+   `/usr/local/`;
+3. validar `PREFIX`, permissões, funcionamento offline e remoção segura;
+4. comprovar que a remoção não apaga arquivos alheios ao JackCompiler nem
+   altera configurações do usuário.
+
+A publicação oficial no GitHub também permanece pendente, como etapa
+posterior e distinta do encerramento técnico. O GitKeeper deverá conferir
+o estado Git, a tag existente, o asset binário e os dados necessários à
+criação da GitHub Release. Não considerar a Release publicada até haver
+confirmação explícita.

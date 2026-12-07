@@ -200,38 +200,36 @@ em duas categorias:
 -   `invalidos`: arquivos que devem apresentar falha léxica ou
     sintática.
 
-Por padrão, a aplicação utiliza:
+Por padrão, a aplicação utiliza o diretório `tests/inputs/` localizado
+sob a raiz do projeto definida em `JACK_PROJECT_ROOT`:
 
 ``` text
-tests/inputs/
-├── validos/
-└── invalidos/
+JACK_PROJECT_ROOT/
+└── tests/
+    └── inputs/
+        ├── validos/
+        └── invalidos/
 ```
 
-O caminho completo do diretório padrão é apresentado na tela. Esse
-caminho é construído a partir de `JACK_PROJECT_ROOT`, definido durante a
-compilação pelo CMake como o diretório-fonte do projeto (`CMAKE_CURRENT_SOURCE_DIR`),
-e não a partir do diretório atual de execução nem da localização do
-executável. Portanto, em um binário distribuído e executado em outra
-máquina, o caminho padrão pode continuar apontando para a árvore de
-código-fonte existente na máquina de compilação e não estar disponível.
+`JACK_PROJECT_ROOT` é definido na configuração de compilação do projeto.
+Por isso, o caminho padrão está associado à árvore de projeto indicada
+na compilação e não é recalculado a partir do diretório corrente do
+terminal nem da localização do executável. O caminho completo do
+diretório padrão é apresentado na tela.
 
-O usuário pode pressionar ENTER para utilizar o diretório padrão ou
-informar outro caminho. Caminhos relativos informados são interpretados
-em relação a `JACK_PROJECT_ROOT`; caminhos absolutos são utilizados
-diretamente.
+O usuário pode pressionar ENTER para utilizar esse diretório ou informar
+outro caminho. Caminhos relativos informados são interpretados em
+relação à raiz do projeto (`JACK_PROJECT_ROOT`); caminhos absolutos são
+utilizados diretamente.
 
-Para utilizar a opção 8 em uma instalação independente, informe o
-caminho absoluto de um diretório externo de testes. Não é necessário
-incluir `tests/inputs` no pacote binário quando esse diretório externo é
-fornecido pelo usuário. O diretório informado precisa conter os dois
-subdiretórios, `validos` e `invalidos`, e ambos devem possuir arquivos
-com extensão `.jack`.
+O diretório informado precisa conter os dois subdiretórios, e ambos
+devem possuir arquivos com extensão `.jack`.
 
-Se o diretório padrão da máquina de compilação não existir no ambiente
-de execução e o usuário pressionar ENTER, a opção 8 não encontrará a
-coleção padrão de testes; nesse caso, deve ser informado um diretório
-externo válido.
+**Uso fora da árvore original:** como o pacote binário não inclui
+`tests/inputs`, para executar a opção 8 em outra máquina ou fora da árvore
+de origem, informe o caminho absoluto de um diretório externo que contenha
+`validos/` e `invalidos/`, cada um com seus arquivos `.jack`. Não dependa
+do caminho padrão incorporado durante a compilação.
 
 Para cada arquivo, o programa executa a análise léxica e, quando
 possível, a análise sintática. O resultado é comparado com o resultado
@@ -355,9 +353,7 @@ jack_cli --help|-h
 
 As formas `--compile` e `compile` são alternativas. Da mesma forma,
 `--output` e `-o` são opções equivalentes e podem ser utilizadas com
-qualquer uma das formas de iniciar a compilação. O parser também
-reconhece `-h` como alias de `--help`; a linha de uso exibida pela ajuda
-apresenta atualmente a forma longa `--help`.
+qualquer uma das formas de iniciar a compilação.
 
 Exemplos no PowerShell, considerando a execução a partir da raiz do
 projeto:
@@ -396,8 +392,9 @@ arquivos `.vm`. Quando essa opção é omitida, os arquivos gerados são
 gravados no mesmo diretório do arquivo de entrada ou do diretório
 processado.
 
-As opções `--help` e `-h` solicitam a exibição da ajuda e não exigem um
-arquivo ou diretório de entrada.
+As opções `--help` e `-h` são equivalentes: ambas solicitam a exibição
+da ajuda e não exigem um arquivo ou diretório de entrada. `-h` é a forma
+abreviada de `--help`.
 
 Quando a entrada é um diretório, a busca por arquivos `.jack` é não
 recursiva: somente os arquivos diretamente contidos nele são
@@ -520,11 +517,12 @@ operações do modo não interativo.
 
 Os exemplos Linux deste manual utilizam o executável no diretório de
 build `build-linux-release`, conforme o ambiente de homologação da CLI
-0.5. Eles não representam um caminho de instalação definitivo. O
-procedimento de instalação a partir do pacote `.tar.gz` será documentado
-após a confirmação da estrutura do pacote e a implementação/validação
-dos mecanismos de instalação previstos. Consulte também [Instalação e
-requisitos da CLI no Linux](../instalacao/instalacao-linux.md).
+0.5. Eles ilustram a execução a partir da árvore de compilação, não um
+procedimento de instalação. O pacote `.tar.gz` foi produzido e teve sua
+extração e execução básica verificadas; a instalação automatizada por
+GNU Make e `makeinstall` permanece como trabalho futuro e não deve ser
+apresentada como disponível. Consulte [Instalação e requisitos da CLI no
+Linux](../instalacao/instalacao-linux.md).
 
 
 O menu interativo disponibiliza as análises léxica e sintática, a

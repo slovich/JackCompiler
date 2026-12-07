@@ -210,7 +210,49 @@ sem instalação de Qt, CMake ou MinGW. O resultado foi positivo no
 ambiente testado, mas não deve ser generalizado para todas as versões,
 arquiteturas ou configurações do Windows.
 
-## 4. Compilação da interface gráfica (GUI)
+## 4. Compilação da CLI no Linux
+
+A CLI pode ser compilada sem Qt com `BUILD_GUI=OFF`. O ambiente de
+referência da distribuição Linux 0.5 foi Ubuntu Server 24.04.5 LTS,
+AMD64/x86-64, GCC/G++ 13.3.0 e CMake 3.28.3. A homologação utilizou o
+commit `23c14ddabaa35d5f1bcd5d05c92c583870867da0`.
+
+O `CMakeLists.txt` disponibiliza as opções `BUILD_GUI`,
+`BUILD_XML_COMPARATOR_REGRESSION_TESTS` e `BUILD_VMTRANSLATOR_TESTS`.
+Para a configuração de homologação, a GUI foi desabilitada e os dois
+conjuntos opcionais de testes foram habilitados. A sequência abaixo é
+um exemplo reproduzível equivalente, derivado das opções do CMake e do
+diretório de build informado; não é uma transcrição literal do comando
+executado na homologação:
+
+```bash
+cmake -S . -B build-linux-release \
+  -DBUILD_GUI=OFF \
+  -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON \
+  -DBUILD_VMTRANSLATOR_TESTS=ON
+
+cmake --build build-linux-release
+ctest --test-dir build-linux-release --output-on-failure
+```
+
+Essa sequência expressa as opções e a estrutura de build correspondentes
+à configuração documentada. Na homologação informada, o CTest registrou e
+aprovou cinco testes: `comparadorxml_regression_tests`,
+`vmtranslator_tests`, `vmtranslator_functional_tests`,
+`vmtranslator_cli_integration` e `assemblypublisher_tests`. O teste
+`vmtranslator_functional_tests` depende da localização de Python 3 pelo
+CMake.
+
+A versão Linux homologada é um executável ELF x86-64. A CLI não depende
+do Qt; a pugixml é compilada estaticamente como dependência privada de
+`jack_core`. Os requisitos ABI e as dependências dinâmicas identificadas
+estão descritos em [Instalação e requisitos da CLI no Linux](instalacao-linux.md).
+
+A homologação descrita não equivale a suporte certificado a todas as
+distribuições Linux. O ambiente e os limites de compatibilidade devem
+ser consultados antes de redistribuir o binário.
+
+## 5. Compilação da interface gráfica (GUI)
 
 A configuração da GUI exige os componentes Qt Widgets e Qt Xml, conforme
 as dependências declaradas no CMake. A interface utiliza Qt Widgets,
@@ -218,7 +260,7 @@ enquanto a leitura dos documentos XML examinada na arquitetura utiliza
 recursos do Qt Core. Para compilar essa versão, é necessário possuir uma
 instalação compatível do Qt e um compilador correspondente.
 
-### 4.1. Utilizando o Qt Creator
+### 5.1. Utilizando o Qt Creator
 
 A forma recomendada de configurar e compilar a interface gráfica é por
 meio do Qt Creator.
@@ -239,7 +281,7 @@ Após abrir o projeto no Qt Creator:
 O executável será gerado no diretório de compilação configurado pelo Qt
 Creator.
 
-### 4.2. Configuração pelo terminal
+### 5.2. Configuração pelo terminal
 
 Também é possível configurar a compilação gráfica diretamente pelo
 CMake, desde que o Qt e o compilador estejam corretamente configurados.
@@ -259,7 +301,7 @@ Para compilar:
 O parâmetro `CMAKE_PREFIX_PATH` informa ao CMake onde localizar a
 instalação do Qt.
 
-## 5. Compilação dos dois executáveis
+## 6. Compilação dos dois executáveis
 
 Quando `BUILD_GUI` está habilitado, o projeto disponibiliza os alvos
 `jack_cli` e `compilador`. Ambos utilizam o núcleo compartilhado
@@ -278,7 +320,7 @@ Para configurar e compilar ambos:
 & "C:\Qt\Tools\CMake_64\bin\cmake.exe" --build build
 ```
 
-## 6. Distribuição da interface gráfica
+## 7. Distribuição da interface gráfica
 
 A compilação da GUI gera um executável que depende das bibliotecas do
 Qt. Portanto, copiar apenas o arquivo `compilador.exe` para outro
@@ -302,7 +344,7 @@ disponibilizar as bibliotecas de execução do MinGW.
 A distribuição deve ser testada em um computador que não possua o
 ambiente de desenvolvimento instalado.
 
-## 7. Organização dos diretórios de compilação
+## 8. Organização dos diretórios de compilação
 
 Recomenda-se utilizar diretórios separados para cada configuração de
 compilação:
@@ -317,7 +359,7 @@ Cada um desses diretórios contém os arquivos gerados pelo CMake para sua
 respectiva configuração. Os diretórios de compilação são gerados
 automaticamente e não fazem parte do código-fonte do projeto.
 
-## 8. Observações
+## 9. Observações
 
 -   A CLI não exige Qt, pois depende apenas do núcleo do compilador.
 -   A configuração da GUI exige Qt Widgets e Qt Xml, conforme as

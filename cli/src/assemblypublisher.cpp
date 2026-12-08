@@ -190,7 +190,8 @@ bool publishPreparedAssembly(const std::filesystem::path& temporary,
                              const std::filesystem::path& destination,
                              const AssemblyPublicationApi& api,
                              std::string& error,
-                             std::string& warning)
+                             std::string& warning,
+                             const std::string& backupSuffix)
 {
     if (!api.exists || !api.replace || !api.move || !api.remove) {
         error = "Interface de publicação incompleta.";
@@ -199,7 +200,7 @@ bool publishPreparedAssembly(const std::filesystem::path& temporary,
 
     if (api.exists(destination)) {
         std::filesystem::path backup = destination;
-        backup += ".bak.vmtranslator";
+        backup += backupSuffix;
 
         std::uint32_t code = 0;
         if (api.replace(destination, temporary, backup, code)) {
@@ -274,7 +275,8 @@ bool writeAndPublishAssembly(const std::filesystem::path& temporary,
                              const AssemblyTemporaryWriter& writer,
                              const AssemblyPublicationApi& api,
                              std::string& error,
-                             std::string& warning)
+                             std::string& warning,
+                             const std::string& backupSuffix)
 {
     if (!writer) {
         error = "Writer do Assembly temporário não foi fornecido.";
@@ -286,7 +288,7 @@ bool writeAndPublishAssembly(const std::filesystem::path& temporary,
         cleanupTemporary(temporary, api, error);
         return false;
     }
-    return publishPreparedAssembly(temporary, destination, api, error, warning);
+    return publishPreparedAssembly(temporary, destination, api, error, warning, backupSuffix);
 }
 
 } // namespace jack::cli

@@ -9,6 +9,8 @@ namespace jack::cli {
  * Uso:
  *   jack_cli --compile <arquivo.jack|diretorio> [--output <diretorio>]
  *   jack_cli compile <arquivo.jack|diretorio> [-o <diretorio>]
+ *   jack_cli --translate <arquivo.vm|diretorio>
+ *   jack_cli --assemble <arquivo.asm>
  */
 class CompiladorVMCLI {
 public:

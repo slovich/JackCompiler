@@ -1,5 +1,6 @@
 #include "jack/cli/compilador_vm_cli.h"
 #include "jack/cli/assemblypublisher.h"
+#include "jack/assembler/assembler.h"
 
 #include "jack/lexer/analisadorlexico.h"
 #include "jack/parser/analisadorsintatico.h"
@@ -19,6 +20,7 @@
 #include <variant>
 #include <vector>
 #include <cstdint>
+#include <cwchar>
 #ifndef _WIN32
 #include <cerrno>
 #include <unistd.h>
@@ -30,6 +32,26 @@
 #endif
 #include <windows.h>
 #include <shellapi.h>
+#endif
+
+#ifdef _WIN32
+std::string wideToUtf8(const wchar_t* value)
+{
+    if (value == nullptr || *value == L'\0') return {};
+
+    const int length = static_cast<int>(std::wcslen(value));
+    const int required = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                                              value, length, nullptr, 0,
+                                              nullptr, nullptr);
+    if (required <= 0) return {};
+
+    std::string result(static_cast<std::size_t>(required), '\0');
+    const int converted = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                                               value, length, result.data(),
+                                               required, nullptr, nullptr);
+    if (converted != required) return {};
+    return result;
+}
 #endif
 
 namespace jack::cli {
@@ -81,6 +103,7 @@ void printUsage(std::ostream& output)
         << "  jack_cli --compile <arquivo.jack|diretorio> [--output <diretorio>]\n"
         << "  jack_cli compile <arquivo.jack|diretorio> [-o <diretorio>]\n"
         << "  jack_cli --translate <arquivo.vm|diretorio>\n"
+        << "  jack_cli --assemble <arquivo.asm>\n"
         << "  jack_cli --help\n\n"
         << "Quando --output/-o não é informado, os arquivos .vm são gravados\n"
         << "no mesmo diretório do arquivo de entrada ou do diretório processado.\n"
@@ -99,6 +122,10 @@ bool parseArguments(int argc, char* argv[], CommandLineOptions& options,
 
     const std::string first = argv[1] ? argv[1] : "";
     if (first == "--help" || first == "-h") {
+        if (argc != 2) {
+            error = "A opção de ajuda não aceita argumentos adicionais.";
+            return false;
+        }
         showHelp = true;
         return true;
     }
@@ -113,7 +140,7 @@ bool parseArguments(int argc, char* argv[], CommandLineOptions& options,
         return false;
     }
 
-    options.input = std::filesystem::path(argv[2]);
+    options.input = std::filesystem::u8path(argv[2]);
 
     int index = 3;
     while (index < argc) {
@@ -128,7 +155,7 @@ bool parseArguments(int argc, char* argv[], CommandLineOptions& options,
                 error = "O diretório de saída foi especificado mais de uma vez.";
                 return false;
             }
-            options.outputDirectory = std::filesystem::path(argv[index + 1]);
+            options.outputDirectory = std::filesystem::u8path(argv[index + 1]);
             options.outputDirectorySpecified = true;
             index += 2;
         } else {
@@ -245,15 +272,16 @@ bool publishOutput(const std::filesystem::path& destination,
         || !std::filesystem::is_directory(parent, filesystemError)
         || filesystemError) {
         error = "O diretório de destino não existe ou não é acessível: "
-                + parent.string();
+                + pathToUtf8(parent);
         return false;
     }
 
     std::filesystem::path temporary;
     bool foundTemporaryName = false;
     for (unsigned int attempt = 0; attempt < 1000; ++attempt) {
-        temporary = parent / (destination.filename().string()
-                              + ".tmp." + std::to_string(attempt));
+        std::filesystem::path temporaryName = destination.filename();
+        temporaryName += ".tmp." + std::to_string(attempt);
+        temporary = parent / temporaryName;
         filesystemError.clear();
         const bool exists = std::filesystem::exists(temporary, filesystemError);
         if (filesystemError) {
@@ -276,7 +304,7 @@ bool publishOutput(const std::filesystem::path& destination,
         std::ofstream output(temporary, std::ios::binary | std::ios::out);
         if (!output.is_open()) {
             error = "Não foi possível criar o arquivo temporário: "
-                    + temporary.string();
+                    + pathToUtf8(temporary);
             return false;
         }
 
@@ -358,7 +386,7 @@ bool collectInputFiles(const std::filesystem::path& input,
     std::sort(files.begin(), files.end(),
               [](const std::filesystem::path& left,
                  const std::filesystem::path& right) {
-                  return left.filename().string() < right.filename().string();
+                  return left.filename() < right.filename();
               });
 
     if (files.empty()) {
@@ -438,14 +466,15 @@ bool compileOne(const std::filesystem::path& sourcePath,
         // A saída acompanha o nome do arquivo-fonte, convenção usada pelo
         // Project 11. Isso também permite processar diretórios de testes que
         // contenham classes homônimas em arquivos-fonte distintos.
-        const std::filesystem::path destination =
-            outputDirectory / (sourcePath.stem().string() + ".vm");
+        std::filesystem::path outputName = sourcePath.stem();
+        outputName += ".vm";
+        const std::filesystem::path destination = outputDirectory / outputName;
 
         if (std::find(publishedTargets.begin(), publishedTargets.end(),
                       destination) != publishedTargets.end()) {
             printDiagnostic("GRAVAÇÃO", sourcePath,
                             "Mais de uma classe produz o mesmo destino: "
-                            + destination.string());
+                            + pathToUtf8(destination));
             fileSucceeded = false;
             continue;
         }
@@ -473,8 +502,8 @@ bool compileOne(const std::filesystem::path& sourcePath,
         }
 
         publishedTargets.push_back(destination);
-        std::cout << "[OK] " << sourcePath.string()
-                  << " -> " << destination.string() << '\n';
+        std::cout << "[OK] " << pathToUtf8(sourcePath)
+                  << " -> " << pathToUtf8(destination) << '\n';
     }
 
     return fileSucceeded;
@@ -533,7 +562,8 @@ bool collectVmInputFiles(const std::filesystem::path& input,
 }
 
 bool publishAssembly(const std::filesystem::path& destination,
-                     const std::string& contents, std::string& error)
+                     const std::string& contents, std::string& error,
+                     const std::string& backupSuffix = ".bak.vmtranslator")
 {
     std::error_code ec;
     const auto parent = destination.parent_path().empty()
@@ -628,7 +658,12 @@ bool publishAssembly(const std::filesystem::path& destination,
                 writeError = "FlushFileBuffers falhou (código " + std::to_string(code) + ").";
                 return false;
             }
-            CloseHandle(tempHandle);
+            if (!CloseHandle(tempHandle)) {
+                const DWORD code = GetLastError();
+                writeError = "CloseHandle falhou após FlushFileBuffers (código "
+                             + std::to_string(code) + ").";
+                return false;
+            }
 #endif
 #endif
             return true;
@@ -636,10 +671,54 @@ bool publishAssembly(const std::filesystem::path& destination,
 
     std::string warning;
     if (!jack::cli::writeAndPublishAssembly(temporary, destination, contents,
-                                             writer, api, error, warning))
+                                             writer, api, error, warning, backupSuffix))
         return false;
     if (!warning.empty()) std::cerr << "[AVISO] " << warning << '\n';
     return true;
+}
+
+int assembleInput(const std::filesystem::path& input)
+{
+    std::error_code filesystemError;
+    if (!std::filesystem::exists(input, filesystemError) || filesystemError) {
+        printDiagnostic("ENTRADA", input,
+                        "Arquivo de entrada inexistente ou inacessível.");
+        return 2;
+    }
+    if (!std::filesystem::is_regular_file(input, filesystemError) || filesystemError) {
+        printDiagnostic("ENTRADA", input, "A entrada deve ser um arquivo .asm.");
+        return 2;
+    }
+    if (input.extension() != ".asm") {
+        printDiagnostic("ARGUMENTO", input, "O arquivo de entrada deve possuir extensão .asm.");
+        return 2;
+    }
+
+    std::string source;
+    std::string error;
+    if (!readSource(input, source, error)) {
+        printDiagnostic("LEITURA", input, error);
+        return 3;
+    }
+
+    std::istringstream assemblyInput(source);
+    std::ostringstream machineCode;
+    const jack::assembler::Assembler assembler;
+    const auto result = assembler.assemble(assemblyInput, machineCode);
+    if (!result.success) {
+        printDiagnostic("ASSEMBLER", input, result.message, result.line, result.column);
+        return 4;
+    }
+
+    std::filesystem::path destination = input;
+    destination.replace_extension(".hack");
+    if (!publishAssembly(destination, machineCode.str(), error, ".bak.assembler")) {
+        printDiagnostic("PUBLICAÇÃO", destination, error);
+        return 5;
+    }
+
+    std::cout << "[OK] Montagem Hack concluída: " << pathToUtf8(destination) << '\n';
+    return 0;
 }
 
 int translateVmInput(const std::filesystem::path& input)
@@ -720,6 +799,32 @@ int translateVmInput(const std::filesystem::path& input)
 
 int CompiladorVMCLI::executar(int argc, char* argv[]) const
 {
+    if (argc >= 2 && argv[1] != nullptr && std::string(argv[1]) == "--assemble") {
+#ifdef _WIN32
+        int wideArgc = 0;
+        LPWSTR* wideArgv = CommandLineToArgvW(GetCommandLineW(), &wideArgc);
+        if (wideArgv == nullptr) {
+            std::cerr << "[USO] Não foi possível interpretar a linha de comando Unicode.\n";
+            return 2;
+        }
+        int result = 2;
+        if (wideArgc == 3 && wideArgv[1] != nullptr
+            && std::wstring(wideArgv[1]) == L"--assemble"
+            && wideArgv[2] != nullptr && wideArgv[2][0] != L'\0') {
+            result = assembleInput(std::filesystem::path(wideArgv[2]));
+        } else {
+            std::cerr << "[USO] Utilize: jack_cli --assemble <arquivo.asm>\n";
+        }
+        LocalFree(wideArgv);
+        return result;
+#else
+        if (argc != 3 || argv[2] == nullptr || std::string(argv[2]).empty()) {
+            std::cerr << "[USO] Utilize: jack_cli --assemble <arquivo.asm>\n";
+            return 2;
+        }
+        return assembleInput(std::filesystem::u8path(argv[2]));
+#endif
+    }
     if (argc >= 2 && argv[1] != nullptr && std::string(argv[1]) == "--translate") {
 #ifdef _WIN32
         // argv[] estreito pode usar uma página de código incompatível com
@@ -752,12 +857,58 @@ int CompiladorVMCLI::executar(int argc, char* argv[]) const
     CommandLineOptions options;
     bool showHelp = false;
     std::string argumentError;
+#ifdef _WIN32
+    // O runtime MinGW entrega argv estreito conforme a página de código ativa.
+    // Reconstrói os argumentos a partir da linha original UTF-16 e converte
+    // para UTF-8 antes de criar std::filesystem::path com u8path().
+    int wideArgc = 0;
+    LPWSTR* wideArgv = CommandLineToArgvW(GetCommandLineW(), &wideArgc);
+    if (wideArgv == nullptr) {
+        std::cerr << "[USO] Não foi possível interpretar a linha de comando Unicode.\n";
+        return 2;
+    }
 
+    std::vector<std::string> utf8Arguments;
+    std::vector<char*> utf8Argv;
+    utf8Arguments.reserve(static_cast<std::size_t>(wideArgc));
+    utf8Argv.reserve(static_cast<std::size_t>(wideArgc));
+    bool conversionSucceeded = true;
+    for (int i = 0; i < wideArgc; ++i) {
+        const std::string converted = wideToUtf8(wideArgv[i]);
+        if (wideArgv[i] != nullptr && wideArgv[i][0] != L'\0'
+            && converted.empty()) {
+            conversionSucceeded = false;
+            break;
+        }
+        utf8Arguments.push_back(converted);
+    }
+    if (conversionSucceeded) {
+        for (std::string& argument : utf8Arguments) {
+            utf8Argv.push_back(argument.data());
+        }
+        argc = wideArgc;
+        argv = utf8Argv.data();
+    }
+
+    const bool parsed = conversionSucceeded
+        && parseArguments(argc, argv, options, showHelp, argumentError);
+    LocalFree(wideArgv);
+    if (!conversionSucceeded) {
+        std::cerr << "[USO] Não foi possível converter os argumentos para UTF-8.\n";
+        return 2;
+    }
+    if (!parsed) {
+        std::cerr << "[USO] " << argumentError << '\n';
+        printUsage(std::cerr);
+        return 2;
+    }
+#else
     if (!parseArguments(argc, argv, options, showHelp, argumentError)) {
         std::cerr << "[USO] " << argumentError << '\n';
         printUsage(std::cerr);
         return 2;
     }
+#endif
 
     if (showHelp) {
         printUsage(std::cout);

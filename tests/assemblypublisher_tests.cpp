@@ -127,6 +127,26 @@ void test1177RestoreFailure()
           && error.find(f.temp.string()) != std::string::npos,
           "PUB-09: diagnóstico identifica falha e caminhos recuperáveis");
 }
+void testConfigurableBackupSuffix()
+{
+    Fixture f; write(f.dest, "original"); write(f.temp, "replacement");
+    auto api = apiFor();
+    api.remove = [](const fs::path& path) {
+        if (path.string().find(".bak.assembler") != std::string::npos) return false;
+        std::error_code ec; fs::remove(path, ec); return !ec;
+    };
+    std::string error, warning;
+    const bool ok = jack::cli::publishPreparedAssembly(
+        f.temp, f.dest, api, error, warning, ".bak.assembler");
+    fs::path backup = f.dest; backup += ".bak.assembler";
+    check(ok && read(f.dest) == "replacement",
+          "sufixo configurável publica o novo conteúdo");
+    check(fs::exists(backup) && read(backup) == "original",
+          "sufixo configurável preserva backup identificado");
+    check(warning.find(backup.string()) != std::string::npos,
+          "aviso informa o caminho do backup configurado");
+}
+
 void testWriteFailure()
 {
     {
@@ -285,6 +305,7 @@ int main()
     test1177Restore();
     test1177RestoreFailure();
     testWriteFailure();
+    testConfigurableBackupSuffix();
     testGenericFailureAndWarnings();
 #ifndef _WIN32
     testNativePosixSecondRenameFailureRestoresDestination();

@@ -45,14 +45,16 @@ bool writeAndPublishAssembly(const std::filesystem::path& temporary,
                              const AssemblyTemporaryWriter& writer,
                              const AssemblyPublicationApi& api,
                              std::string& error,
-                             std::string& warning);
+                             std::string& warning,
+                             const std::string& backupSuffix = ".bak.vmtranslator");
 
 // Publicado somente depois que o temporário foi integralmente gravado e fechado.
 bool publishPreparedAssembly(const std::filesystem::path& temporary,
                              const std::filesystem::path& destination,
                              const AssemblyPublicationApi& api,
                              std::string& error,
-                             std::string& warning);
+                             std::string& warning,
+                             const std::string& backupSuffix = ".bak.vmtranslator");
 
 } // namespace jack::cli
 

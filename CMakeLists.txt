@@ -11,6 +11,8 @@ option(BUILD_XML_COMPARATOR_REGRESSION_TESTS
     "Habilitar testes de regressão do Comparador XML" OFF)
 option(BUILD_VMTRANSLATOR_TESTS
     "Habilitar testes unitários do VMTranslator (Parte 1)" OFF)
+option(BUILD_ASSEMBLER_TESTS
+    "Habilitar testes unitários e funcionais do Assembler Hack (Incrementos A e B)" OFF)
 
 if(BUILD_GUI)
     set(CMAKE_AUTOUIC ON)
@@ -21,6 +23,16 @@ if(BUILD_GUI)
 endif()
 
 set(CORE_SOURCES
+
+    # Assembler Hack (montagem com suporte a símbolos)
+    core/include/jack/assembler/assemblerparser.h
+    core/src/assembler/assemblerparser.cpp
+    core/include/jack/assembler/code.h
+    core/src/assembler/code.cpp
+    core/include/jack/assembler/assembler.h
+    core/src/assembler/assembler.cpp
+    core/include/jack/assembler/symboltable.h
+    core/src/assembler/symboltable.cpp
 
     # Symbol Table
     core/include/jack/symbol/symboltable.h
@@ -332,6 +344,14 @@ if(BUILD_VMTRANSLATOR_TESTS)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/vmtranslator_cli_integration.cmake
     )
 
+    add_test(
+        NAME cli_arguments_unicode_integration
+        COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:jack_cli>
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/cli_arguments_unicode_integration
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_arguments_unicode_integration.cmake
+    )
+
     add_executable(assemblypublisher_tests
         tests/assemblypublisher_tests.cpp
         cli/src/assemblypublisher.cpp
@@ -356,4 +376,20 @@ if(BUILD_VMTRANSLATOR_TESTS)
             COMMAND assemblypublisher_windows_tests
         )
     endif()
+endif()
+
+if(BUILD_ASSEMBLER_TESTS)
+    enable_testing()
+    add_test(
+        NAME assembler_cli_integration
+        COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:jack_cli>
+            -DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/assembler_cli_integration
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/assembler_cli_integration.cmake
+    )
+    add_executable(assembler_tests tests/assembler_tests.cpp)
+    target_link_libraries(assembler_tests PRIVATE jack_core)
+    target_compile_definitions(assembler_tests PRIVATE
+        JACK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME assembler_tests COMMAND assembler_tests)
 endif()

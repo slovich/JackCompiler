@@ -23,8 +23,7 @@ Uma divergência não deve ser corrigida silenciosamente. Deve ser registrada, a
 | [`estado-atual.md`](estado-atual.md) | Fotografia técnica do projeto, vinculada à referência de repositório indicada no próprio documento. |
 | [`decisoes-e-pendencias.md`](decisoes-e-pendencias.md) | Registro de decisões confirmadas, pendências e divergências conhecidas. |
 | [`protocolo-integracao.md`](protocolo-integracao.md) | Regras de comunicação, coordenação e integração entre as frentes de trabalho. |
-| [`limpeza-artefatos-raiz.md`](limpeza-artefatos-raiz.md) | Classificação dos artefatos transitórios da raiz e destino dos relatórios independentes preservados. |
-| [`handoffs/`](handoffs/) | Instruções iniciais, responsabilidades e limites de atuação dos agentes especialistas, incluindo Analista, Desenvolvedor, Testador, Revisor, GitKeeper e UX Designer. |
+| [`handoffs/`](handoffs/) | Instruções iniciais, responsabilidades e limites de atuação dos agentes especialistas, incluindo Analista, Arquiteto de Documentação, Auditoria Documental, Desenvolvedor, Testador, Revisor, GitKeeper e UX Designer. |
 
 ## Documentação oficial
 
@@ -37,6 +36,7 @@ A documentação oficial permanece em seus locais próprios. Os registros desta 
 - [`docs/tecnico/linguagem-jack.md`](../tecnico/linguagem-jack.md)
 - [`docs/tecnico/testes.md`](../tecnico/testes.md)
 - [`docs/usuario/manual-cli.md`](../usuario/manual-cli.md)
+- [`docs/assembler-cli.md`](../assembler-cli.md) — operação de montagem Hack pela CLI.
 - [`docs/usuario/manual-gui.md`](../usuario/manual-gui.md)
 
 Não mover, substituir ou reestruturar os documentos oficiais apenas em razão da existência desta pasta de contexto.
@@ -54,6 +54,12 @@ Ao atualizar documentos de contexto, identificar, sempre que aplicável:
 Não apresentar uma informação como verificada se ela decorrer apenas de relato, hipótese ou histórico de conversa. Distinguir explicitamente esses níveis de evidência.
 
 Alterações nos documentos oficiais, commits, releases ou operações no repositório dependem de autorização explícita do responsável pelo projeto.
+
+A limpeza dos artefatos transitórios da fase de desenvolvimento e testes do
+Assembler foi comunicada pelo responsável como concluída. O inventário
+transitório `limpeza-artefatos-raiz.md` foi removido e não é mais referência
+operacional. Os relatórios e handoffs de especialistas permanecem nos
+locais próprios; cada agente é responsável por atualizar seu próprio handoff.
 
 
 ## Relatórios independentes

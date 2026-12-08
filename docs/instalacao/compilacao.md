@@ -56,9 +56,9 @@ cd JackCompiler
 
 A versão CLI não depende do Qt. Isso é possível porque o núcleo do
 compilador (`jack_core`) é implementado em C++ independente da interface
-gráfica. Os fluxos Jack → VM (`--compile`) e VM → Assembly Hack
-(`--translate`) utilizam o núcleo e não exigem dependência gráfica
-adicional.
+gráfica. Os fluxos Jack → VM (`--compile`), VM → Assembly Hack (`--translate`) e
+Assembly Hack → código de máquina (`--assemble`) utilizam o núcleo e não
+exigem dependência gráfica adicional.
 
 Para configurar uma compilação somente da CLI, utilize `BUILD_GUI=OFF`.
 
@@ -168,7 +168,46 @@ pelo Testador e 6/6 em Windows conforme execução fornecida pelo
 responsável; esses resultados históricos não substituem a execução na
 árvore que estiver sendo compilada.
 
-### 3.6. Distribuição da CLI no Windows com MinGW
+
+### 3.6. Testes do Assembler Hack
+
+A suíte do Assembler Hack é opcional e pode ser habilitada com
+`BUILD_ASSEMBLER_TESTS=ON`. Ela registra os testes `assembler_tests` e
+`assembler_cli_integration` no CTest. Para habilitar os três conjuntos de
+regressão do núcleo/CLI:
+
+```powershell
+& "C:\Qt\Tools\CMake_64\bin\cmake.exe" -S . -B build-cli `
+    -DBUILD_GUI=OFF `
+    -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON `
+    -DBUILD_VMTRANSLATOR_TESTS=ON `
+    -DBUILD_ASSEMBLER_TESTS=ON `
+    -G "MinGW Makefiles" `
+    -DCMAKE_CXX_COMPILER="C:/Qt/Tools/mingw1310_64/bin/g++.exe" `
+    -DCMAKE_MAKE_PROGRAM="C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe"
+```
+
+Compile e execute os testes:
+
+```powershell
+& "C:\Qt\Tools\CMake_64\bin\cmake.exe" --build build-cli
+& "C:\Qt\Tools\CMake_64\bin\ctest.exe" --test-dir build-cli -N
+& "C:\Qt\Tools\CMake_64\bin\ctest.exe" --test-dir build-cli --output-on-failure
+```
+
+O comando `ctest -N` permite conferir quais testes foram realmente
+registrados antes de interpretar o resultado. `BUILD_ASSEMBLER_TESTS` tem
+valor padrão `OFF`.
+
+**Fixtures externos:** `assembler_tests` referencia arquivos em
+`nand2tetris/projects/...`. O diretório `nand2tetris/` consta no
+`.gitignore`; portanto, um clone limpo pode não conter os arquivos exigidos.
+Disponibilize os fixtures de referência antes de executar a suíte e não
+presuma que estejam incluídos em snapshots ou pacotes binários. A estratégia
+de versionamento/distribuição desses fixtures ainda deve ser definida pelo
+responsável e pelo GitKeeper.
+
+### 3.7. Distribuição da CLI no Windows com MinGW
 
 Em builds Windows com compilador GNU/MinGW, o CMake aplica
 `-static-libgcc` e `-static-libstdc++` somente ao alvo `jack_cli`.

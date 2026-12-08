@@ -3,14 +3,15 @@
 - **Projeto:** JackCompiler
 - **Repositório:** `slovich/JackCompiler`
 - **Responsabilidade:** integração de contexto, consistência documental, rastreabilidade e preparação de transições entre frentes.
-- **Atualização:** 07/12/2026
-- **Fase consolidada:** encerramento técnico da distribuição Linux CLI 0.5 e preparação da Release agregadora CLI 0.55.
+- **Atualização:** 08/12/2026
+- **Fase consolidada:** homologação dos incrementos B e C do Assembler Hack e consolidação documental para preparação do primeiro release oficial.
 
-> Este handoff consolida a comunicação de encerramento fornecida pelo
-> responsável em 06/12/2026 e os documentos da base `docs(8).zip`. Os
-> resultados técnicos e as operações Git são registrados segundo sua
-> proveniência; não foram reexecutados nem verificados diretamente pelo
-> Arquiteto de Documentação.
+> As seções 1 a 6 preservam o registro histórico da distribuição Linux CLI
+> 0.5 e da preparação proposta para CLI 0.55, com base na comunicação de
+> 06/12/2026 e na base documental `docs(8).zip`. A seção 7 consolida a fase
+> posterior do Assembler Hack. Os resultados técnicos e as operações Git
+> são registrados segundo sua proveniência; não foram reexecutados nem
+> verificados diretamente pelo Arquiteto de Documentação.
 
 ## 1. Papel e limites
 
@@ -191,3 +192,103 @@ em outras distribuições Linux.
 conforme comunicação do responsável; preparação/publicação da Release
 agregadora CLI 0.55 pendente de conferência e autorização. Este handoff
 não autoriza commit, tag, release ou push.
+
+
+## 7. Assembler Hack — consolidação documental em 08/12/2026
+
+### 7.1 Fontes e limites da consolidação
+
+A atualização documental foi preparada com base:
+
+- no handoff atualizado do Analista, especialmente seção 21;
+- no handoff do Desenvolvedor, especialmente seções 3 a 7;
+- no handoff do Testador, especialmente seções 17 a 19;
+- no parecer final do Analista recebido pelo responsável em 08/12/2026;
+- na especificação inicial do Assembler Hack;
+- na base documental `JackCompiler_documentos_corrigidos.zip`, complementada
+  pela árvore de documentos fornecida anteriormente.
+
+Os handoffs do Analista, Desenvolvedor, Testador e demais especialistas
+são de responsabilidade de seus respectivos agentes. **Não foram alterados
+nesta atualização.** Os únicos handoffs editados por esta frente são:
+
+- `docs/contexto/handoffs/arquiteto-documentacao.md`;
+- `docs/contexto/handoffs/auditoria-documental.md`.
+
+O Arquiteto não executou build, testes, inspeção de código em checkout ativo
+ou operações Git. Os resultados técnicos são reproduzidos com a proveniência
+atribuída aos agentes e ao responsável.
+
+### 7.2 Estado consolidado da frente
+
+- Incremento A: implementação incorporada como base de B/C; parecer
+  independente **INCONCLUSIVO para homologação integral**; sem homologação
+  isolada registrada.
+- Incremento B corrigido: parecer independente **APROVADO** para o snapshot
+  SHA-256 `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`;
+  homologado pelo responsável em 08/12/2026.
+- Incremento C corrigido: parecer independente **APROVADO, COM OBSERVAÇÃO
+  RESIDUAL DOCUMENTADA** para o snapshot SHA-256
+  `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`;
+  homologado pelo responsável em 08/12/2026, com aceitação expressa de
+  `OBS-C-002-TOCTOU`.
+- C corrigido: Linux build PASS/CTest 8/8; Windows build PASS/CTest 9/9.
+  A execução Windows foi realizada pelo responsável e sua transcrição foi
+  fornecida ao Testador, sem logs brutos anexados ao pacote do Testador.
+- `OBS-C-001` e `OBS-C-002-UNICODE` foram corrigidos e aprovados na
+  reavaliação; `OBS-C-003` foi classificado como problema do script auxiliar.
+
+A observação `OBS-C-002-TOCTOU` não foi corrigida nem declarada inexistente.
+Os testes de Publisher passaram nos cenários executados, mas não houve
+estresse concorrente capaz de demonstrar ausência absoluta da janela
+potencial no Publisher Windows. Essa aceitação é decisão do responsável e
+deve permanecer visível em documentação e materiais de release.
+
+### 7.3 Limites de evidência a preservar
+
+- CPU Emulator oficial e scripts `.tst`/`.cmp` não foram executados nas
+  avaliações independentes A/B/C consolidadas.
+- `Pong.hack` oficial não estava disponível para comparação.
+- Evidência específica de execução de `DM` e `ADM` não foi localizada no
+  handoff do Testador.
+- GUI Qt ficou fora do escopo das avaliações do Assembler.
+- Falhas físicas reais de disco/flush/fsync/close e estresse TOCTOU suficiente
+  não foram executados.
+- Cobertura exaustiva de todas as combinações de codificação e da gramática
+  não foi demonstrada.
+- O ZIP corrigido C não continha todos os fixtures `nand2tetris` necessários
+  a `assembler_tests`; os fixtures foram complementados somente na cópia
+  isolada de avaliação Linux.
+
+### 7.4 Limpeza documental e estado do repositório
+
+O responsável comunicou que todos os artefatos apontados na análise de
+limpeza foram removidos, inclusive o diretório
+`JackCompiler_IncrementoC_Windows/`. O Arquiteto não verificou diretamente
+a árvore após a limpeza. O diretório `nand2tetris/` permanece como
+consideração distinta: contém fixtures usados pelos testes e consta no
+`.gitignore`, de modo que a reprodução de `assembler_tests` em clone limpo
+precisa de uma estratégia de disponibilização desses arquivos.
+
+A atualização documental foi preparada como pacote de substituição/revisão.
+Não foi aplicada ao checkout, não houve commit, push, tag, release ou
+publicação de pacote. O estado Git atual permanece a confirmar pelo
+GitKeeper.
+
+### 7.5 Documentos atualizados nesta entrega
+
+A entrega documental contempla README, contexto operacional, estado atual,
+decisões e pendências, índice dos handoffs, arquitetura, testes,
+compilação, manual CLI, guia específico do Assembler e os dois handoffs sob
+responsabilidade do Arquiteto. O documento da distribuição Linux CLI 0.5
+recebeu esclarecimento de que o pacote é anterior ao Assembler. Os demais
+handoffs foram preservados byte a byte.
+
+### 7.6 Próxima transição
+
+Após revisão e aprovação do responsável, o pacote deverá ser encaminhado ao
+GitKeeper para comparação com o checkout real, integração preservando
+alterações locais, revisão de links e `git diff --check`, inventário dos
+fixtures ignorados e conferência do estado Git. A preparação de commit,
+tag, release ou push depende de autorização explícita e deve ser tratada
+como etapa separada.

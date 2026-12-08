@@ -1,4 +1,4 @@
-# Handoff — Auditoria documental inicial
+# Handoff — Auditoria documental
 
 ## Objetivo
 
@@ -56,3 +56,125 @@ A extração enviada do método GUI terminou após o trecho de sucesso sintátic
 ## Situação
 
 Nenhum documento oficial foi alterado nesta auditoria. Os achados são diagnóstico e propostas, não autorização para editar.
+
+
+---
+
+## Auditoria documental de continuidade — Assembler Hack (08/12/2026)
+
+### 1. Objetivo e escopo
+
+Registrar a revisão de consistência documental após a homologação dos
+incrementos B e C do Assembler Hack e a limpeza dos artefatos transitórios
+comunicada pelo responsável. Esta auditoria cobre documentação oficial,
+registros de contexto e os dois handoffs mantidos pelo Arquiteto. Não inclui
+revisão de código, build, execução de testes, auditoria Git ou publicação.
+
+### 2. Fontes examinadas
+
+- `JackCompiler_documentos_corrigidos.zip`, como base da revisão documental
+  anterior;
+- `compilador(1).zip`, árvore fornecida antes da limpeza, usada para recuperar
+  os documentos e os handoffs atuais disponíveis naquela coleta;
+- `docs/contexto/handoffs/analista.md`, especialmente seção 21;
+- `docs/contexto/handoffs/desenvolvedor.md`, seções 3 a 7;
+- `docs/contexto/handoffs/testador.md`, seções 17 a 19;
+- parecer final do Analista recebido em 08/12/2026;
+- especificação inicial do Assembler Hack;
+- confirmação do responsável de que os artefatos indicados para exclusão foram
+  removidos, inclusive `JackCompiler_IncrementoC_Windows/`.
+
+A árvore ZIP disponível foi coletada antes da limpeza; portanto, a exclusão
+posterior é registrada como declaração do responsável, não como verificação
+independente do checkout já limpo.
+
+### 3. Escopo documental atualizado
+
+Foram preparados para atualização os seguintes documentos:
+
+1. `README.md`;
+2. `docs/contexto/README.md`;
+3. `docs/contexto/estado-atual.md`;
+4. `docs/contexto/decisoes-e-pendencias.md`;
+5. `docs/contexto/handoffs/README.md`;
+6. `docs/contexto/handoffs/arquiteto-documentacao.md`;
+7. `docs/contexto/handoffs/auditoria-documental.md`;
+8. `docs/tecnico/arquitetura.md`;
+9. `docs/tecnico/testes.md`;
+10. `docs/instalacao/compilacao.md`;
+11. `docs/instalacao/instalacao-linux.md`;
+12. `docs/usuario/manual-cli.md`;
+13. `docs/assembler-cli.md`.
+
+O documento `docs/instalacao/instalacao-linux.md` recebeu apenas a
+qualificação de que o pacote CLI 0.5 é histórico e anterior ao Assembler.
+Os documentos `analista.md`, `desenvolvedor.md`, `testador.md`, `gitkeeper.md`,
+`revisor.md` e `ux-designer.md` não foram alterados. A responsabilidade de
+cada um permanece com seu respectivo agente. Os únicos handoffs alterados
+pelo Arquiteto são `arquiteto-documentacao.md` e `auditoria-documental.md`.
+
+### 4. Achados de consistência tratados
+
+- Inclusão da etapa Assembly Hack → `.hack` e do comando `--assemble` no
+  README, arquitetura e manual CLI, distinguindo-o de `--translate`.
+- Descrição do Assembler integrado ao `jack_core` e ao `jack_cli`, sem Qt e
+  sem executável/repositório independente.
+- Registro do escopo de entrada individual `.asm`, saída `.hack` no mesmo
+  diretório/nome-base, sem diretórios, lote ou recursividade.
+- Inclusão de `BUILD_ASSEMBLER_TESTS=ON`, dos testes `assembler_tests` e
+  `assembler_cli_integration` e de instruções de conferência CTest.
+- Consolidação dos estados A/B/C, dos hashes dos snapshots homologados e da
+  proveniência Linux/Windows.
+- Distinção entre parecer técnico do Testador e homologação formal do
+  responsável; A permanece sem homologação isolada, B e C homologados.
+- Preservação explícita de `OBS-C-002-TOCTOU`, aceito pelo responsável, sem
+  descrevê-lo como corrigido ou eliminado.
+- Registro das limitações CPU Emulator, `Pong.hack`, `DM`/`ADM`, GUI Qt,
+  falhas físicas e cobertura exaustiva.
+- Registro da dependência de fixtures `nand2tetris` ignorados pelo Git e da
+  necessidade de definir como disponibilizá-los em clones limpos.
+- Remoção de referência ao inventário transitório `limpeza-artefatos-raiz.md`.
+- Distinção do pacote Linux CLI 0.5 histórico em relação ao primeiro release
+  oficial pós-Assembler; a proposta CLI 0.55 não é presumida como publicada.
+
+### 5. Limpeza de artefatos transitórios
+
+O responsável confirmou a remoção dos itens recomendados na análise anterior,
+incluindo o diretório integral `JackCompiler_IncrementoC_Windows/`, o patch
+`revisao-cli055.patch`, `package-linux/`, `README-INCREMENTO-A.txt`, os
+relatórios intermediários v2.2/v2.3 e o documento transitório
+`docs/contexto/limpeza-artefatos-raiz.md`. A confirmação não foi validada
+contra o checkout pós-limpeza pelo Arquiteto.
+
+A pasta `nand2tetris/` não foi classificada como resíduo: contém fixtures
+referenciados por `tests/assembler_tests.cpp`, embora esteja no `.gitignore`.
+Sua disponibilidade em clones limpos é uma pendência de empacotamento/testes,
+não autorização para remoção.
+
+### 6. Integridade dos handoffs
+
+Os handoffs dos agentes especialistas não foram reescritos, resumidos ou
+substituídos nesta atualização. O conteúdo técnico e os pareceres permanecem
+sob responsabilidade de Analista, Desenvolvedor, Testador e demais agentes.
+A consolidação documental referencia esses registros sem modificar suas
+conclusões ou proveniência.
+
+### 7. Limitações desta auditoria
+
+- Não houve acesso ao checkout pós-limpeza para confirmar a árvore atual.
+- Não houve inspeção de `git status`, branch, `HEAD`, staging, tags ou remoto.
+- Não houve build, CTest, testes manuais ou comparação de binários.
+- Os resultados do Assembler foram transcritos dos handoffs e da decisão do
+  responsável; não foram reexecutados pelo Arquiteto.
+- A documentação preparada é uma entrega para revisão/substituição, não prova
+  de aplicação no repositório.
+
+### 8. Resultado e encaminhamento
+
+A revisão documental foi preparada e empacotada para conferência do
+responsável. Após aprovação, encaminhar ao GitKeeper para comparar cada
+arquivo com o checkout, integrar preservando alterações locais, verificar
+links, referências removidas e `git diff --check`, e registrar a questão dos
+fixtures ignorados. Nenhuma operação Git ou publicação foi autorizada por
+esta auditoria.
+

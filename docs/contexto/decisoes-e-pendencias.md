@@ -523,3 +523,129 @@ a identidade e a disponibilidade do pacote Windows já publicado na CLI
 preparar os metadados da Release. Não presumir nome de tag, hash do
 pacote Windows ou publicação da CLI 0.55 sem evidência. A publicação
 continua condicionada à autorização explícita do responsável.
+
+
+## Atualização — Assembler Hack homologado e preparação documental (08/12/2026)
+
+Esta seção atualiza as fotografias e pendências anteriores. As avaliações
+v2.2/v2.3 do `AssemblyPublisher` permanecem como histórico; suas pendências
+não devem ser reapresentadas como se ainda fossem o estado mais recente após
+a avaliação do Incremento C. O estado consolidado mais recente está nos
+handoffs dos agentes, especialmente `handoffs/analista.md` seção 21.
+
+### Decisões e requisitos consolidados
+
+1. O Assembler Hack integra o JackCompiler existente, sem repositório ou
+   executável independente.
+2. A funcionalidade está integrada ao `jack_core` e ao `jack_cli`, em C++17,
+   sem dependência de Qt.
+3. O comando é `jack_cli --assemble caminho/Programa.asm`; recebe somente um
+   arquivo `.asm` e gera o `.hack` correspondente no mesmo diretório e com o
+   mesmo nome-base. Não há diretórios, lote ou recursividade.
+4. `--compile`, `--translate`, `--help` e o menu interativo permanecem
+   operações independentes.
+5. A montagem é realizada antes da publicação do destino. O Assembler pode
+   emitir conteúdo parcial ao `ostream` em caso de erro tardio; a camada de
+   integração/publicação é responsável por impedir a publicação parcial.
+6. O resultado é publicado com o mecanismo `AssemblyPublisher`; o Assembler
+   usa o sufixo de backup `.bak.assembler`, enquanto o fluxo VMTranslator
+   preserva `.bak.vmtranslator`.
+7. As decisões P-01 a P-07 aprovadas para a tabela de símbolos permanecem:
+   gramática ASCII Hack convencional; identificadores case-sensitive;
+   rejeição de labels duplicados e colisões com símbolos predefinidos;
+   label final permitido; referências limitadas a endereços 0–32767;
+   variáveis automáticas alocadas na RAM 16–16383; primeiro erro interrompe
+   o processamento com diagnóstico de linha física; tabela de símbolos
+   independente da linguagem Jack; equivalências `DM`/`MD` e `ADM`/`AMD`.
+8. Não ampliar a CLI para diretórios, múltiplos arquivos ou lote sem nova
+   decisão expressa do responsável.
+
+### Estado de homologação
+
+| Incremento | Parecer independente | Homologação do responsável |
+|---|---|---|
+| A — parser/codificação sem símbolos | INCONCLUSIVO para homologação integral | Sem homologação isolada; base incorporada a B/C |
+| B — tabela de símbolos e duas passagens | APROVADO no snapshot corrigido | HOMOLOGADO em 08/12/2026 |
+| C — integração CLI e publicação | APROVADO, COM OBSERVAÇÃO RESIDUAL DOCUMENTADA | HOMOLOGADO em 08/12/2026, com aceitação expressa de `OBS-C-002-TOCTOU` |
+
+Snapshots de referência:
+
+- B: SHA-256 `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`.
+- C: SHA-256 `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`.
+
+A primeira avaliação B foi reprovada por `DEF-B-001` (remoção indevida de
+whitespace interno em identificadores). A correção foi submetida à
+reavaliação independente e o defeito não foi reproduzido no snapshot
+corrigido. O registro da reprovação original permanece histórico e não deve
+ser confundido com a aprovação do snapshot corrigido.
+
+### Observação residual aceita
+
+`OBS-C-002-TOCTOU` descreve uma janela potencial entre a reserva/abertura do
+temporário e a publicação no Publisher Windows. Os testes do Publisher
+passaram, mas não houve teste de estresse que demonstre ausência absoluta
+dessa janela. O responsável aceitou expressamente a observação para a
+homologação de C. Não declarar que foi corrigida, eliminada ou considerada
+inexistente. A documentação de uso e de arquitetura deve manter a ressalva
+clara, sem transformar a aceitação em certificação de segurança absoluta.
+
+`OBS-C-001` (argumentos excedentes em `--help`) e
+`OBS-C-002-UNICODE` (caminhos/conteúdo Unicode em `--compile` no Windows)
+foram corrigidos e aprovados na reavaliação. `OBS-C-003` foi classificado
+como problema do script auxiliar de avaliação, não defeito do produto.
+
+### Limitações de evidência que permanecem
+
+- CPU Emulator oficial e scripts `.tst`/`.cmp`: não executados nas avaliações
+  independentes A/B/C aqui consolidadas.
+- Referência oficial `Pong.hack`: não disponível para comparação.
+- Evidência específica de execução dos aliases `DM` e `ADM`: não localizada
+  no handoff do Testador; confirmar pontualmente com o Testador se o
+  responsável estabelecer isso como condição para o release.
+- GUI Qt: fora do escopo das avaliações do Assembler.
+- Falhas físicas reais de disco/flush/fsync/close e estresse concorrente
+  TOCTOU: não executados.
+- Cobertura exaustiva de todas as combinações `comp`, `dest`, `jump` e da
+  gramática: não demonstrada.
+- O ZIP corrigido do Incremento C não continha todos os fixtures
+  `nand2tetris` necessários a `assembler_tests`; o Testador os complementou
+  somente na cópia isolada Linux.
+
+Essas limitações não invalidam automaticamente as homologações de B/C e
+não autorizam reabrir os incrementos sem nova evidência e decisão do
+responsável.
+
+### Pendências para a próxima etapa
+
+1. **Encerramento técnico formal:** o Analista recomenda declarar encerrada
+   a frente de desenvolvimento do Assembler. Registrar a decisão explícita
+   do responsável, mantendo a ressalva TOCTOU e as limitações aceitas.
+2. **Fixtures do Assembler:** `tests/assembler_tests.cpp` referencia arquivos
+   em `nand2tetris/projects/...`, enquanto `nand2tetris/` consta no
+   `.gitignore`. O GitKeeper e o responsável devem decidir como garantir
+   esses arquivos em clone limpo e em pacote de testes, sem presumir que
+   estejam versionados.
+3. **Confirmação `DM`/`ADM`:** solicitar ao Testador apenas a localização de
+   evidência já produzida, se o responsável exigir essa confirmação; não
+   repetir toda a avaliação por padrão.
+4. **Documentação:** revisar e aprovar o pacote documental consolidado;
+   conferir os links e a consistência com o checkout efetivo antes de sua
+   integração pelo GitKeeper.
+5. **Primeiro release oficial:** depois da aprovação documental, o GitKeeper
+   deverá conferir checkout, branch, commits, staging, tags, assets e hashes.
+   Commit, tag, release, push e publicação dependem de autorização explícita.
+
+### Limpeza documental e operacional
+
+O responsável comunicou que os artefatos transitórios apontados na análise
+foram removidos, incluindo `JackCompiler_IncrementoC_Windows/`, os relatórios
+intermediários v2.2/v2.3, o patch `revisao-cli055.patch`, o rascunho
+`package-linux/`, o inventário `limpeza-artefatos-raiz.md` e demais itens
+indicados. Esta confirmação é registrada como relato do responsável, não
+como inspeção direta do checkout pelo Arquiteto.
+
+A seção anterior de preparação da Release CLI 0.55 é histórica. Não deve ser
+tratada como estado atual de publicação nem como substituta do planejamento
+do primeiro release oficial pós-Assembler. A existência de tag ou release
+CLI 0.55 deve ser confirmada pelo GitKeeper antes de ser mencionada como
+publicada.

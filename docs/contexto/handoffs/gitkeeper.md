@@ -6,9 +6,7 @@
 organização de commits\
 **Ambiente local informado:** Windows 11 / PowerShell\
 **Diretório de trabalho:** `E:\Projetos\Compiladores\compilador`\
-**Última atualização:** 30 de novembro de 2026 (consolidação documental,
-publicação do commit documental e revisão estrutural da VMTranslator /
-AssemblyPublisher)
+**Última atualização:** 8 de dezembro de 2026 (publicação da Release CLI 0.55 e abertura do novo ciclo de versionamento)
 
 ------------------------------------------------------------------------
 
@@ -1391,3 +1389,207 @@ Nenhuma operação Git foi executada durante a revisão dos pacotes corretivos. 
 ------------------------------------------------------------------------
 
 **Regra de integridade complementar:** o pacote corretivo do Desenvolvedor é uma proposta técnica aguardando avaliação do Analista; os arquivos correspondentes não foram aplicados ao checkout. O histórico Git permanece separado das evidências de build/teste e das decisões de homologação.
+
+
+------------------------------------------------------------------------
+
+## 18. Publicação documental e preparação da distribuição Linux — CLI 0.55 (7/12/2026)
+
+### 18.1. Estado anterior ao ciclo
+
+O ciclo partiu do estado de versionamento em que a documentação da distribuição Linux da CLI 0.5 havia sido consolidada, mas ainda existiam alterações locais relacionadas à preparação da distribuição Linux e à atualização documental.
+
+O responsável informou que a build Linux havia sido concluída com sucesso e que o pacote estava disponível em:
+
+`E:\Projetos\Compiladores\compilador\build-linux-x86_64-ubuntu-24.04-release-CLI0.55\jack-cli-compiler-linux-x64.tar.gz`
+
+A distribuição Windows já estava preparada e seria reaproveitada da Release CLI 0.5. O responsável esclareceu expressamente que a nova publicação seria a CLI 0.55, reunindo os pacotes Windows e Linux, sem modificar a Release CLI 0.5.
+
+### 18.2. Commits documentais e de licenças
+
+Foram criados dois commits locais, com staging seletivo e revisão antes do registro:
+
+| Hash | Mensagem | Escopo |
+|---|---|---|
+| `4a3620d` | `chore: adicionar licenças da distribuição` | `LICENSE` e `LICENSE.pt-BR` |
+| `9ba8cf2` | `docs: documentar homologação Linux da CLI 0.5` | Nove documentos de documentação/contexto |
+
+O segundo commit incluiu:
+
+- `README.md`;
+- `docs/contexto/decisoes-e-pendencias.md`;
+- `docs/contexto/estado-atual.md`;
+- `docs/contexto/handoffs/README.md`;
+- `docs/contexto/handoffs/arquiteto-documentacao.md`;
+- `docs/instalacao/compilacao.md`;
+- `docs/instalacao/instalacao-linux.md`;
+- `docs/tecnico/testes.md`;
+- `docs/usuario/manual-cli.md`.
+
+O pacote `package-linux/README.md` e o arquivo `revisao-cli055.patch` permaneceram fora dos commits. O responsável confirmou que os documentos corrigidos pelo Arquiteto de Documentação correspondiam aos hashes da entrega revisada. O staging final continha nove documentos e `git diff --cached --check` não apresentou erros.
+
+Uma divergência documental não crítica sobre a formulação da obrigação de preservação do aviso MIT da pugixml foi registrada como ressalva para avaliação posterior do Arquiteto de Documentação. Por orientação expressa do responsável, problemas documentais não críticos não deveriam interromper o ciclo de publicação; a competência para avaliar correções documentais permanece com o Arquiteto.
+
+### 18.3. Push dos commits
+
+O responsável executou `git push origin main`, e o GitHub confirmou:
+
+```text
+9027b8f..9ba8cf2  main -> main
+```
+
+Assim, os commits `4a3620d` e `9ba8cf2` foram publicados em `origin/main`.
+
+A fotografia imediatamente anterior à criação da tag mostrou:
+
+```text
+## main...origin/main
+?? package-linux/
+?? revisao-cli055.patch
+```
+
+O último commit era `9ba8cf2`, igual em `HEAD`, `origin/main` e `origin/HEAD`. Os dois arquivos não rastreados permaneceram fora do versionamento.
+
+### 18.4. Pacotes preparados e integridade
+
+**Windows**
+
+- Caminho: `build-cli\jack_compiler_cli.zip`
+- Tamanho: 2.040.745 bytes
+- SHA-256: `C3D57FBB033344314AA50CDBB8CA88ED680DD57B43F15296A19149E686C6B041`
+- Entradas:
+  - `jack_cli.exe`
+  - `libgcc_s_seh-1.dll`
+  - `libstdc++-6.dll`
+  - `libwinpthread-1.dll`
+
+Esse pacote é o mesmo asset Windows utilizado na Release CLI 0.5.
+
+**Linux**
+
+- Caminho: `build-linux-x86_64-ubuntu-24.04-release-CLI0.55\jack-cli-compiler-linux-x64.tar.gz`
+- SHA-256: `59592D702C5AE7E4D267E09D3A17661E74256A3A4BFB6120E967C780D6BF3777`
+- Tamanho posteriormente confirmado pelo GitHub: 448.757 bytes
+- Entradas:
+  - diretório `jack-cli-compiler-linux-x64/`;
+  - executável `jack_cli`;
+  - `docs/manual-cli.md`;
+  - `licenses/LICENSE.pt-BR`;
+  - `licenses/pugixml-LICENSE.md`;
+  - `licenses/LICENSE`;
+  - `README.txt`.
+
+Os dois hashes locais foram recalculados pelo responsável imediatamente antes da publicação e coincidiram com os valores esperados. A listagem dos arquivos dos dois pacotes foi conferida. O GitKeeper não executou os binários nem realizou build ou testes.
+
+### 18.5. Notas, tag e Release CLI 0.55
+
+As notas da Release foram preparadas em:
+
+`E:\Projetos\Compiladores\release-cli-0.55.md`
+
+O arquivo foi inicialmente encontrado vazio. Após correção pelo responsável, apresentou 3.004 bytes e foi lido com `Get-Content -Encoding UTF8`, confirmando acentuação correta e conteúdo esperado.
+
+A tag local foi criada e validada:
+
+- Tag: `Versão_CLI_0.55`
+- Tipo: `commit`
+- Target: `9ba8cf2ed99a3bfec8636621fbc64d1a2861cf7b`
+- Mensagem do commit: `docs: documentar homologação Linux da CLI 0.5`
+
+O envio da tag foi confirmado pelo GitHub:
+
+```text
+[new tag] Versão_CLI_0.55 -> Versão_CLI_0.55
+```
+
+A GitHub Release foi criada com os dois assets, título `JackCompiler — CLI 0.55 para Windows e Linux`, usando as notas preparadas e marcada como Pre-release.
+
+URL:
+
+`https://github.com/slovich/JackCompiler/releases/tag/Vers%C3%A3o_CLI_0.55`
+
+A consulta final `gh release view` confirmou:
+
+- `tagName`: `Versão_CLI_0.55`;
+- `name`: `JackCompiler — CLI 0.55 para Windows e Linux`;
+- `isDraft`: `false`;
+- `isPrerelease`: `true`;
+- asset Linux `jack-cli-compiler-linux-x64.tar.gz`, tamanho 448.757 bytes, estado `uploaded`, digest `sha256:59592d702c5ae7e4d267e09d3a17661e74256a3a4bfb6120e967c780d6bf3777`;
+- asset Windows `jack_compiler_cli.zip`, tamanho 2.040.745 bytes, estado `uploaded`, digest `sha256:c3d57fbb033344314aa50cdbb8ca88ed680dd57b43f15296a19149e686c6b041`.
+
+Os digests remotos coincidiram com os hashes locais. A Release CLI 0.5 histórica não foi alterada.
+
+### 18.6. Encerramento do ciclo
+
+O ciclo de versionamento e publicação da CLI 0.55 foi concluído. A publicação é a primeira Release do projeto que reúne os pacotes Windows e Linux.
+
+O resultado confirmado não deve ser confundido com homologação independente do binário pelo GitKeeper: hashes, estrutura dos pacotes, tag, Release e estado dos assets foram conferidos; build e testes foram realizados por agentes/responsáveis externos ao papel do GitKeeper.
+
+------------------------------------------------------------------------
+
+## 19. Abertura do novo ciclo de desenvolvimento e versionamento — 8/12/2026
+
+### 19.1. Solicitação do responsável
+
+Em 8/12/2026, o responsável informou que uma nova etapa de desenvolvimento foi concluída e solicitou iniciar a atualização do diretório GitHub, sem criar Release neste momento.
+
+O fluxo planejado foi explicitado:
+
+1. atualizar o handoff do GitKeeper antes de iniciar o envio ao GitHub;
+2. conferir o estado do checkout e as alterações da nova etapa;
+3. revisar e organizar o versionamento;
+4. publicar os arquivos autorizados no GitHub;
+5. o responsável baixará os arquivos publicados no ambiente Linux de desenvolvimento;
+6. nesse ambiente serão gerados os binários Linux;
+7. somente depois de disponíveis os binários Windows já preparados e os novos binários Linux será preparada uma nova Release.
+
+O responsável declarou que toda a documentação desta nova etapa está atualizada e homologada pelo Arquiteto de Documentação.
+
+### 19.2. Limites e estado desta transição
+
+Esta seção registra a abertura do ciclo e o fluxo acordado, não uma fotografia Git da nova etapa.
+
+Até o momento da atualização deste handoff:
+
+- não foi recebida nem analisada uma fotografia atual do checkout referente à nova etapa;
+- não foram identificados os arquivos alterados, novos ou removidos desta etapa;
+- não foi revisado diff algum desta nova etapa;
+- nenhum arquivo desta nova etapa foi staged ou commitado pelo GitKeeper;
+- nenhum push relativo a esta nova etapa foi realizado;
+- nenhuma tag ou Release nova foi criada ou autorizada.
+
+O último estado Git comprovado no ciclo anterior é `main` sincronizada com `origin/main` no commit `9ba8cf2`, com a tag `Versão_CLI_0.55` e a Release correspondente publicadas. Esse estado é histórico e não deve ser presumido como fotografia atual do checkout após a nova etapa de desenvolvimento.
+
+### 19.3. Procedimento para retomada
+
+Na retomada, o GitKeeper deve solicitar e revisar primeiro uma fotografia atual do repositório, incluindo:
+
+```powershell
+Set-Location E:\Projetos\Compiladores\compilador
+git status --short --branch
+git branch --show-current
+git rev-parse --abbrev-ref '@{u}'
+git log -5 --oneline --decorate
+git diff --stat
+git diff --cached --stat
+git diff --name-status
+git diff --cached --name-status
+```
+
+Depois, deve solicitar os diffs pertinentes e conferir a separação entre arquivos de código, testes, documentação, licenças, configurações e artefatos locais.
+
+A documentação declarada homologada pelo Arquiteto não precisa ser reaberta por problemas não críticos. Conforme orientação expressa do responsável, achados documentais não críticos devem ser registrados para encaminhamento posterior ao Arquiteto, sem interromper o fluxo de versionamento. Somente problemas críticos que comprometam integridade, rastreabilidade, conteúdo essencial ou publicação devem bloquear a etapa.
+
+O GitKeeper deve continuar sem executar build ou testes, sem alterar código e sem assumir decisões técnicas. Deve organizar commits atômicos com mensagens Conventional Commits em português brasileiro, revisar o staging e solicitar autorização explícita para `add`, `commit` e `push`.
+
+Não criar tag ou Release neste ciclo de atualização do diretório. A próxima Release somente será preparada após o responsável gerar e disponibilizar os binários Linux no ambiente de desenvolvimento e confirmar a disponibilidade dos binários Windows e Linux.
+
+------------------------------------------------------------------------
+
+## 20. Histórico deste handoff — complemento de 8/12/2026
+
+- O documento-base recebido para esta atualização foi `gitkeeper(20261208-205216).md`, com 1.393 linhas e 58.849 bytes.
+- As seções 1 a 17 foram preservadas.
+- A seção 18 registra os commits, o push, os pacotes, a tag e a publicação da Release CLI 0.55.
+- A seção 19 registra a abertura do novo ciclo, a sequência acordada e os limites ainda não verificados.
+- A atualização deste handoff foi preparada como artefato separado. Não foi copiada para o checkout, staged, commitada ou publicada.

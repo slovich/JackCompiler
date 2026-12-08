@@ -2,9 +2,9 @@
 
 ## 1. Objetivo
 
-Este documento descreve a estratégia de testes do **JackCompiler**, incluindo os testes funcionais por arquivos `.jack`, os testes independentes dos componentes `SymbolTable`, `VMWriter` e `VMCodeGenerator`, a validação funcional da geração de código VM integrada à CLI e os testes de regressão e avaliação funcional do Comparador XML.
+Este documento descreve a estratégia de testes do **JackCompiler**, incluindo os testes funcionais por arquivos `.jack`, os testes independentes dos componentes `SymbolTable`, `VMWriter` e `VMCodeGenerator`, a validação funcional da geração de código VM integrada à CLI, os testes de regressão do Comparador XML e as avaliações do Assembler Hack e da integração `--assemble`.
 
-Os testes por arquivos verificam o comportamento conjunto do analisador léxico e do analisador sintático. Os testes independentes exercitam comportamentos específicos dos componentes do núcleo. A validação funcional integrada da geração VM utiliza os seis programas oficiais do Project 11 do Nand2Tetris. O Comparador XML possui um alvo opcional de regressão integrado ao CTest; os demais testes independentes de componentes não estão integrados a frameworks como GoogleTest ou Catch2.
+Os testes por arquivos verificam o comportamento conjunto do analisador léxico e do analisador sintático. Os testes independentes exercitam comportamentos específicos dos componentes do núcleo. A validação funcional integrada da geração VM utiliza os seis programas oficiais do Project 11 do Nand2Tetris. O Comparador XML, a VMTranslator e o Assembler possuem conjuntos opcionais de testes registrados no CTest por opções CMake próprias; os testes independentes de outros componentes não estão integrados a frameworks como GoogleTest ou Catch2.
 
 ## 2. Organização dos arquivos de teste
 
@@ -543,6 +543,12 @@ certifica alterações posteriores.
 
 ## 11. Avaliação posterior — AssemblyPublisher e conformidade Assembly Hack (29/11/2026)
 
+> Registro histórico da candidata VMTranslator/AssemblyPublisher v2.3, anterior
+> aos incrementos do Assembler Hack. Seus resultados e pendências são
+> específicos daquele snapshot. A avaliação posterior do Publisher no
+> Incremento C do Assembler está registrada na seção 13.4 e não reescreve o
+> parecer histórico da v2.3.
+
 Esta seção documenta avaliações posteriores ao encerramento formal do
 Incremento 06. Os resultados do Incremento 06 permanecem preservados em
 sua seção original e não são substituídos por esta avaliação.
@@ -790,3 +796,165 @@ A ausência de `.deb`, `.rpm` ou pacotes para Arch Linux decorre de decisão
 de escopo do responsável, não de falha de homologação. A publicação no
 GitHub é uma etapa posterior e não altera o parecer técnico de
 encerramento.
+
+
+## 13. Assembler Hack — testes e homologação dos Incrementos A, B e C
+
+Esta seção registra os resultados comunicados nos handoffs do Desenvolvedor,
+do Testador e do Analista, além da decisão de homologação do responsável em
+08/12/2026. Os resultados não foram reexecutados pelo Arquiteto de
+Documentação. Cada parecer permanece limitado ao snapshot, ambiente e casos
+exercitados.
+
+### 13.1 Configuração dos testes
+
+O CMake disponibiliza a opção `BUILD_ASSEMBLER_TESTS`, desativada por padrão.
+Quando habilitada, registra no CTest:
+
+- `assembler_tests`: testes do parser, codificação, tabela de símbolos e
+  montagem Hack;
+- `assembler_cli_integration`: testes de integração do comando `--assemble`.
+
+Exemplo de configuração de uma build somente CLI com os conjuntos de teste
+opcionais:
+
+```powershell
+cmake -S . -B build-cli `
+  -DBUILD_GUI=OFF `
+  -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON `
+  -DBUILD_VMTRANSLATOR_TESTS=ON `
+  -DBUILD_ASSEMBLER_TESTS=ON
+cmake --build build-cli
+ctest --test-dir build-cli --output-on-failure
+```
+
+O CTest efetivamente registrado depende das opções habilitadas, da plataforma
+e de dependências opcionais, como Python para o teste funcional da
+VMTranslator. Antes de interpretar o resultado, conferir a lista com
+`ctest --test-dir build-cli -N`.
+
+**Dependência de fixtures:** `tests/assembler_tests.cpp` referencia arquivos
+em `nand2tetris/projects/...`. O diretório `nand2tetris/` consta no
+`.gitignore`, portanto não se deve presumir que estará presente em um clone
+limpo ou em todo snapshot. O ZIP corrigido do Incremento C não continha todos
+os fixtures necessários; na avaliação independente Linux, o Testador os
+complementou somente na cópia isolada de avaliação. Essa complementação não
+altera a identidade nem o conteúdo do snapshot avaliado e não comprova que o
+pacote, isoladamente, seja autossuficiente para executar `assembler_tests`.
+A estratégia de disponibilização desses fixtures deve ser decidida antes de
+exigir a execução reproduzível dessa suíte em clones limpos.
+
+### 13.2 Incremento A — parser e codificação sem resolução de símbolos
+
+Escopo avaliado: reconhecimento de instruções A, C e L, codificação das
+instruções A numéricas e C, sem resolução de símbolos. Snapshot:
+
+- `JackCompiler_IncrementoA_Assembler_sem_simbolos.zip`;
+- SHA-256 `d0ea2d6ba2fea26d77b21f99de637187627e865efb517b52bfe869de9db162ad`.
+
+A avaliação independente Debian GNU/Linux 13 x86_64, GCC 14.2.0 e CMake
+3.31.6 registrou build aprovado e CTest **6/6 PASS**. As comparações de
+`Add.asm`, `MaxL.asm`, `RectL.asm` e `PongL.asm` com as referências
+referenciadas no relatório foram idênticas. O build Windows foi informado
+pelo responsável. O parecer do Testador foi **INCONCLUSIVO PARA
+HOMOLOGAÇÃO INTEGRAL**, por ausência de avaliação independente Windows e
+de execução no CPU Emulator oficial. A inconclusão não é reprovação e não
+foi convertida em homologação isolada de A.
+
+O contrato do componente permite que instruções válidas anteriores já
+estejam no `ostream` quando um erro posterior é encontrado. A integração
+deve impedir que conteúdo parcial seja publicado como arquivo `.hack`.
+
+### 13.3 Incremento B — tabela de símbolos e duas passagens
+
+A primeira avaliação independente do snapshot original identificou
+`DEF-B-001`: whitespace interno em identificadores era removido, fazendo
+entradas inválidas como `@FOO BAR` e `(FOO BAR)` serem aceitas como `FOOBAR`.
+Esse snapshot original foi reprovado. Após correção em
+`core/src/assembler/assemblerparser.cpp` e `tests/assembler_tests.cpp`, o
+snapshot reavaliado foi:
+
+- `JackCompiler_IncrementoB_DEF-B-001_correcao_snapshot(1).zip`;
+- SHA-256 `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`.
+
+No Debian GNU/Linux 13 x86_64, GCC 14.2.0 e CMake 3.31.6, a avaliação
+independente registrou configuração e build aprovados e CTest **6/6 PASS**.
+`DEF-B-001` não foi reproduzido. Foram exercitados casos representativos de
+gramática, labels forward/backward, duplicidades, colisões, símbolos
+predefinidos, variáveis, limites de RAM e endereços, além de codificações A/C.
+`Add.hack`, `Max.hack` e `Rect.hack` foram idênticos às referências
+disponíveis; equivalências MaxL/Max, RectL/Rect e PongL/Pong foram preservadas
+nos materiais disponíveis. `Pong.hack` oficial não estava disponível.
+
+O parecer independente foi **APROVADO**, restrito ao snapshot e aos casos
+executados. O responsável informou build Windows/MinGW e CTest 7/7, mas essa
+execução não foi avaliação independente Windows do Testador. O responsável
+homologou formalmente B em 08/12/2026. Permanecem como limites: CPU Emulator
+oficial não executado; avaliação independente Windows de B não executada;
+referência `Pong.hack` indisponível; cobertura exaustiva não demonstrada; e
+não foi localizada evidência específica de teste dos aliases `DM` e `ADM`.
+
+### 13.4 Incremento C — integração CLI e publicação
+
+O Incremento C integrou o comando `jack_cli --assemble caminho/Programa.asm`.
+O fluxo aceita um arquivo `.asm`, gera `.hack` com o mesmo nome-base no mesmo
+diretório e preserva os comandos `--compile`, `--translate`, `--help` e o
+menu interativo. A montagem é concluída antes da publicação. O Publisher
+utiliza o sufixo de backup `.bak.assembler` para essa operação.
+
+Snapshot original:
+
+- `JackCompiler_IncrementoC_snapshot(1).zip`;
+- SHA-256 `0257267b99692cb66dbac4d9a0f5b9587037566412ad8348b2a9094bcf2b6d05`.
+
+Snapshot corrigido submetido à avaliação final:
+
+- `JackCompiler_IncrementoC_correcoes_OBS-C-001_OBS-C-002_snapshot.zip`;
+- SHA-256 `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`.
+
+Na entrega original, Linux registrou build PASS, CTest 7/7 e harness caixa-preta
+43/43; Windows registrou build PASS e CTest 8/8, com falha de caminho Unicode
+em `--compile`. Após as correções, a avaliação independente registrou:
+
+| Ambiente | Build | CTest | Proveniência |
+|---|---|---:|---|
+| Linux — snapshot corrigido | PASS | 8/8 PASS | Execução independente do Testador; fixtures Nand2Tetris complementados apenas na cópia isolada |
+| Windows — snapshot corrigido | PASS | 9/9 PASS | Execução pelo responsável; transcrição integral de console fornecida ao Testador, sem logs brutos anexados |
+
+As verificações adicionais de ajuda, Unicode, `--compile`, `--translate` e
+`--assemble` passaram nos cenários relatados. `OBS-C-001` (argumentos
+excedentes em `--help`) e `OBS-C-002-UNICODE` (caminhos/conteúdo Unicode em
+`--compile` no Windows) foram corrigidos e aprovados na reavaliação.
+
+`OBS-C-002-TOCTOU` permanece como observação estática sobre janela potencial
+na reserva/abertura do temporário do Publisher Windows. Os testes de Publisher
+passaram, mas não houve teste de estresse concorrente que demonstre ausência
+absoluta dessa janela. `OBS-C-003` foi classificado como problema do script
+auxiliar de avaliação, não defeito do produto.
+
+O parecer final do Testador foi **APROVADO, COM OBSERVAÇÃO RESIDUAL
+DOCUMENTADA**. O responsável homologou C em 08/12/2026 aceitando
+expressamente `OBS-C-002-TOCTOU`. A aceitação não significa que o risco foi
+corrigido ou eliminado.
+
+### 13.5 Limitações consolidadas e proveniência
+
+- CPU Emulator oficial e scripts `.tst`/`.cmp`: não executados nas avaliações
+  independentes A/B/C aqui descritas.
+- `Pong.hack` oficial: referência não disponível para comparação.
+- `DM`/`ADM`: requisito conhecido, mas evidência específica de execução não
+  localizada no handoff do Testador.
+- GUI Qt: fora do escopo das avaliações do Assembler (`BUILD_GUI=OFF`).
+- Falhas físicas reais de disco/flush/fsync/close: não executadas.
+- Estresse concorrente TOCTOU: não executado em extensão suficiente para
+  eliminar a observação residual.
+- Cobertura exaustiva de toda a gramática e das tabelas `comp`, `dest` e
+  `jump`: não demonstrada.
+- A aprovação técnica do Testador e a homologação formal do responsável são
+  registros diferentes. B e C foram homologados pelo responsável em
+  08/12/2026; A não possui homologação isolada.
+
+Os resultados detalhados, as decisões e a proveniência estão nos handoffs
+`docs/contexto/handoffs/analista.md`, `desenvolvedor.md` e `testador.md`.
+Esses documentos são de responsabilidade dos respectivos agentes e não
+foram alterados nesta atualização documental.

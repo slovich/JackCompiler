@@ -1,6 +1,6 @@
 # Estado atual do JackCompiler
 
-> Fotografia documental baseada na auditoria inicial realizada em 20/11/2026. Commit de referência: `db2c2726526160a158a4a2579f9ebf74df7edefa`. Confirmar novamente o estado do repositório antes de qualquer intervenção posterior.
+> Documento histórico atualizado em 08/12/2026. As seções iniciais preservam a fotografia de 20/11/2026 e não representam o checkout atual. O estado funcional mais recente do Assembler está consolidado na seção final com base nos handoffs dos agentes e na decisão comunicada pelo responsável. Branch, `HEAD`, working tree, staging, tags e remotos não foram verificados nesta atualização; o GitKeeper deverá confirmá-los antes de qualquer operação Git.
 
 ## Identificação
 
@@ -713,3 +713,91 @@ A próxima etapa documental e operacional é preparar a Release CLI 0.55,
 conferindo o pacote Windows já publicado na CLI 0.5, o pacote Linux
 homologado, os hashes dos assets e a tag de destino. A publicação depende
 de autorização explícita do responsável.
+
+## Atualização de estado — Assembler Hack e preparação do primeiro release oficial (08/12/2026)
+
+Esta seção prevalece sobre fotografias anteriores quando descreve o estado
+atual da frente Assembler. Ela consolida os handoffs do Analista, do
+Desenvolvedor e do Testador, além da decisão de homologação comunicada pelo
+responsável. O Arquiteto de Documentação não reexecutou builds/testes nem
+inspecionou o checkout atual.
+
+### Funcionalidade disponível
+
+O Assembler Hack está integrado ao `jack_core` e ao executável `jack_cli`.
+O comando não interativo é:
+
+```text
+jack_cli --assemble caminho/Programa.asm
+```
+
+Recebe um único arquivo `.asm` e gera `Programa.hack` no mesmo diretório,
+com o mesmo nome-base. Não aceita diretórios, múltiplos arquivos, lote ou
+recursividade. A saída contém uma instrução binária de 16 bits por linha.
+Os fluxos `--compile` (Jack → VM), `--translate` (VM → Assembly Hack),
+`--help` e o menu interativo permanecem distintos e preservados.
+
+### Estado dos incrementos
+
+| Incremento | Escopo | Parecer independente | Decisão do responsável |
+|---|---|---|---|
+| A | Parser, codificação A/C e reconhecimento de labels sem resolução de símbolos | **INCONCLUSIVO para homologação integral** | Incorporado como base de B/C; sem homologação isolada registrada |
+| B | Tabela de símbolos Hack e montagem em duas passagens | **APROVADO** para o snapshot corrigido | **HOMOLOGADO em 08/12/2026** |
+| C | Integração CLI `--assemble` e publicação protegida | **APROVADO, COM OBSERVAÇÃO RESIDUAL DOCUMENTADA** | **HOMOLOGADO em 08/12/2026**, com aceitação expressa de `OBS-C-002-TOCTOU` |
+
+Identidades dos snapshots homologados:
+
+- Incremento B corrigido: `JackCompiler_IncrementoB_DEF-B-001_correcao_snapshot(1).zip`, SHA-256 `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`.
+- Incremento C corrigido: `JackCompiler_IncrementoC_correcoes_OBS-C-001_OBS-C-002_snapshot.zip`, SHA-256 `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`.
+
+O Incremento A foi avaliado no snapshot SHA-256 `d0ea2d6ba2fea26d77b21f99de637187627e865efb517b52bfe869de9db162ad`, com CTest independente 6/6 e comparações binárias favoráveis para os fixtures disponíveis. Seu parecer permaneceu inconclusivo para homologação integral por limitações de evidência. A inconclusão não é reprovação e não foi convertida em homologação isolada.
+
+### Evidências de validação de B e C
+
+- Incremento B corrigido: Debian GNU/Linux 13 x86_64, GCC 14.2.0 e CMake 3.31.6; build aprovado e CTest 6/6. O defeito `DEF-B-001` não foi reproduzido após a correção.
+- Incremento C corrigido: Linux build aprovado e CTest 8/8; Windows build aprovado e CTest 9/9. A execução Windows foi realizada pelo responsável e a transcrição de console foi fornecida ao Testador; os logs brutos não foram anexados ao pacote do Testador.
+- `OBS-C-001` (argumentos excedentes em `--help`) e `OBS-C-002-UNICODE` (caminhos/conteúdo Unicode em `--compile` no Windows) foram corrigidos e aprovados na reavaliação.
+- `OBS-C-002-TOCTOU`, relativo à reserva/abertura do temporário no Publisher Windows, permanece como observação estática residual. Os testes do Publisher passaram, mas não houve estresse concorrente que demonstre a inexistência absoluta da janela. O responsável aceitou expressamente esse risco para homologação de C.
+- `OBS-C-003` foi classificado como problema do script auxiliar de avaliação, não defeito do produto.
+
+### Limitações e evidências não localizadas
+
+1. O CPU Emulator oficial e os arquivos `.tst`/`.cmp` não foram executados nas avaliações independentes A/B/C consolidadas.
+2. A referência oficial `Pong.hack` não estava disponível para comparação.
+3. Não foi localizada evidência específica de teste dos aliases `DM` e `ADM`; isso é lacuna documental, não defeito confirmado.
+4. A GUI Qt ficou fora do escopo das avaliações do Assembler (`BUILD_GUI=OFF`).
+5. Falhas físicas reais de disco/flush/fsync/close não foram executadas; testes simulados não equivalem a falhas físicas.
+6. A cobertura exaustiva de todas as combinações `comp`, `dest`, `jump` e de toda a gramática não foi demonstrada.
+7. O ZIP corrigido do Incremento C não continha todos os fixtures `nand2tetris` usados por `assembler_tests`; eles foram complementados somente na cópia isolada de avaliação Linux.
+
+### Situação documental, limpeza e Git
+
+O responsável comunicou que os artefatos transitórios apontados na auditoria
+foram removidos do diretório, incluindo integralmente
+`JackCompiler_IncrementoC_Windows/`. A limpeza não foi verificada diretamente
+pelo Arquiteto de Documentação. A pasta `nand2tetris/` é uma dependência local
+para fixtures de `assembler_tests` e está listada no `.gitignore`; não deve
+ser confundida com o diretório transitório removido. A ausência desses
+fixtures em um clone limpo impede presumir que todos os testes do Assembler
+possam ser executados sem preparação adicional.
+
+A implementação funcional A/B/C foi concluída conforme o parecer do Analista;
+B e C estão formalmente homologados pelo responsável. O Analista recomenda
+declarar encerrada a frente técnica de desenvolvimento, mas o encerramento
+técnico formal ainda depende de registro/decisão explícita do responsável.
+A preparação do primeiro release oficial pós-Assembler depende da
+consolidação e aprovação documental, da conferência da árvore atual e do trabalho do GitKeeper. Não há
+nesta atualização confirmação de commit, push, tag, GitHub Release ou pacote
+publicado pós-Assembler. O pacote Linux CLI 0.5 permanece registro de uma
+distribuição anterior à integração do Assembler.
+
+### Fontes de contexto
+
+- `docs/contexto/handoffs/analista.md`, seção 21 — consolidação de requisitos,
+  estados, decisões e ressalvas.
+- `docs/contexto/handoffs/desenvolvedor.md`, seções 3 a 7 — implementação,
+  snapshots, correções e recomendações.
+- `docs/contexto/handoffs/testador.md`, seções 17 a 19 — avaliações
+  independentes e limites de evidência.
+- Parecer final do Analista recebido pelo responsável em 08/12/2026.
+

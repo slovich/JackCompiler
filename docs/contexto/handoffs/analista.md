@@ -4,8 +4,8 @@
 **Repositório informado:** `slovich/JackCompiler`\
 **Papel:** análise técnica, requisitos, especificações, critérios de
 aceitação e delimitação de escopo.\
-**Atualização:** 29/11/2026\
-**Fase mais recente incorporada:** Incremento 06 da VMTranslator Parte 2 formalmente encerrado pelo responsável em 29/11/2026, com parecer **APROVADO COM RESSALVAS** restrito ao snapshot da seção 14; frente posterior e independente AssemblyPublisher / conformidade da Assembly Hack, candidata v2.3, com correções `add`, `and` e `or` confirmadas nos cenários avaliados e parecer global **INCONCLUSIVO** para o pacote completo (seções 16 e 17).
+**Atualização:** 08/12/2026 (revisão complementar após homologação de B e C)\\
+**Fase mais recente incorporada:** Assembler Hack — Incrementos A, B e C implementados; B e C formalmente homologados pelo responsável em 08/12/2026. A permanece com parecer independente **INCONCLUSIVO para homologação integral**, sem homologação isolada registrada. O parecer do Testador para C é **APROVADO, COM OBSERVAÇÃO RESIDUAL DOCUMENTADA** (`OBS-C-002-TOCTOU`), aceita pelo responsável na homologação. A seção 21 registra a atualização posterior e prevalece sobre a fotografia histórica da seção 20. Permanecem válidos os registros anteriores da VMTranslator, inclusive o encerramento formal do Incremento 06 e a frente posterior AssemblyPublisher/v2.3 (seções 14, 16 e 17).
 
 > Este handoff registra o contexto conhecido a partir dos documentos e
 > comunicações disponíveis. Não substitui a conferência do checkout
@@ -1206,3 +1206,793 @@ Antes de qualquer atividade futura relacionada à candidata v2.3:
 - Registrado que não há nova decisão analítica aprovada, nova especificação operacional ou novo incremento autorizado.
 - Corrigidos os resíduos de trailing whitespace identificados; preservadas as quebras Markdown intencionais em outros pontos do documento.
 - Nenhuma alteração foi feita nos handoffs do Desenvolvedor ou do Testador, no código, nos testes ou nos arquivos de build. Nenhuma operação Git foi executada.
+---
+
+## 18. Linux CLI 0.5 — homologação técnica (06/12/2026)
+
+### 18.1. Escopo e identidade
+
+Esta etapa foi considerada tecnicamente encerrada de forma favorável pelo Analista, limitada ao ambiente Ubuntu Server 24.04.5 LTS AMD64 e ao binário compilado da tag `Versão_CLI_0.5`, commit `23c14ddabaa35d5f1bcd5d05c92c583870867da0`. O checkout estava em detached HEAD; o código-fonte não foi alterado para viabilizar a compilação Linux.
+
+Ambiente reportado: Oracle VirtualBox, Ubuntu Server 24.04.5 LTS mínimo e sem GUI, GCC/G++ 13.3.0, CMake 3.28.3 e GNU Make 4.3. Configuração Release: `BUILD_GUI=OFF`, `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON`, `BUILD_VMTRANSLATOR_TESTS=ON`. Build concluído com sucesso conforme relato.
+
+### 18.2. Testes e executável
+
+CTest Linux reportado: **5/5 PASS**:
+- `comparadorxml_regression_tests`;
+- `vmtranslator_tests`;
+- `vmtranslator_functional_tests`;
+- `vmtranslator_cli_integration`;
+- `assemblypublisher_tests`.
+
+`assemblypublisher_windows_tests` não se aplica ao ambiente Linux.
+
+Executável: `build-linux-release/jack_cli`, ELF 64-bit x86-64, dinamicamente vinculado, sem Qt, com pugixml estaticamente vinculada. Dependências reportadas: `libstdc++.so.6`, `libm.so.6`, `libgcc_s.so.1`, `libc.so.6`, `/lib64/ld-linux-x86-64.so.2` e `linux-vdso.so.1`. ABI reportada: `GLIBC_2.38` e `GLIBCXX_3.4.32`. Não inferir compatibilidade universal com outras distribuições.
+
+### 18.3. Funcionalidades e pacote
+
+Modo interativo: seleção/visualização de arquivos Jack; análise léxica, sintática e completa; exportação XML léxica e sintática; testes individuais ou em lote; comparação XML.
+
+Modo não interativo: `--compile` (Jack → VM), `--translate` (VM → Assembly Hack), `--help` e `-h`.
+
+A opção 8 utiliza diretório padrão dependente de `JACK_PROJECT_ROOT`. Fora da árvore original, pode receber caminho absoluto externo contendo `validos/` e `invalidos/`. Não foi necessário incluir `tests/inputs` no pacote.
+
+Pacote exclusivamente `.tar.gz`: `jack-cli-compiler-linux-x64.tar.gz`, aproximadamente 439 KB, preparado em `~/JackCompiler-0.5/package-linux/`. Estrutura reportada:
+```text
+jack-cli-compiler-linux-x64/
+├── jack_cli
+├── README.txt
+├── docs/
+│   └── manual-cli.md
+└── licenses/
+    ├── LICENSE
+    ├── LICENSE.pt-BR
+    └── pugixml-LICENSE.md
+```
+
+`LICENSE` e `LICENSE.pt-BR` foram recuperados do checkout Windows e seus hashes comparados com os originais. A licença da pugixml foi incluída devido à vinculação estática. A tradução portuguesa da GPL é informativa; prevalece o original. O pacote foi extraído fora da árvore original; extração, permissão de execução, `./jack_cli --help`, abertura do menu interativo e comparação de hashes dos seis arquivos foram reportados como PASS. Foi transferido à máquina Windows por pasta compartilhada VirtualBox.
+
+### 18.4. Decisões de escopo
+
+- O instalador automatizado continua planejado e aprovado, mas sua implementação está pendente.
+- Pacotes específicos por distribuição (`.deb`, `.rpm`, Arch e equivalentes) foram descartados. Isso não cancela o instalador automatizado futuro.
+- Não haverá homologação em outras distribuições. Isso está fora do escopo, não é pendência.
+- Não será verificada a relação/equivalência com correções posteriores v2.2/v2.3. Isso não é pendência nem bloqueio de release.
+- A homologação técnica permanece limitada ao Ubuntu Server 24.04.5 LTS AMD64.
+
+### 18.5. Documentação, Git e parecer
+
+O Arquiteto de Documentação revisou `docs/instalacao/instalacao-linux.md`, `docs/contexto/decisoes-e-pendencias.md` e `docs/usuario/manual-cli.md`.
+
+O GitKeeper informou os commits:
+- `fbbe0f34ebb65cabfb7bdbbccce8ac6e30d82db7` — `docs: documentar distribuição Linux da CLI 0.5`;
+- `9027b8f` — `docs: refinar documentação da CLI Linux 0.5`.
+
+Push para `origin/main` confirmado pelo GitKeeper. A tag `Versão_CLI_0.5` não foi alterada; não houve nova tag ou GitHub Release. Essas são informações recebidas, não operações executadas pelo Analista. A publicação do binário e o GitHub Release permanecem etapas posteriores.
+
+**Parecer do Analista: FAVORÁVEL AO ENCERRAMENTO DA ETAPA TÉCNICA DE PREPARAÇÃO, COMPILAÇÃO, EMPACOTAMENTO E HOMOLOGAÇÃO LINUX DA CLI 0.5**, limitado ao ambiente, fonte, binário e procedimentos identificados nesta seção. Não equivale à publicação oficial.
+
+---
+
+## 19. Assembler Hack — última funcionalidade planejada para a CLI (início em 07/12/2026)
+
+### 19.1. Estado e papel do Analista
+
+O responsável informou que o Assembler Hack será a última funcionalidade a ser implementada na CLI. Após sua conclusão, o projeto estará apto a avançar para o primeiro release oficial, deixando a condição de pre-release, sujeito à validação, documentação e publicação correspondentes.
+
+O material do professor, **Assembler — Montador Hack**, com 14 páginas, foi utilizado como base para a especificação encaminhada ao Desenvolvedor.
+
+Estado nesta atualização:
+- desenvolvimento iniciado;
+- especificação encaminhada ao Desenvolvedor;
+- implementação, testes e avaliação independente ainda não reportados;
+- nenhum encerramento técnico ou release declarado.
+
+O Analista registra requisitos, decisões, limites e critérios; não implementa, não executa build/testes e não realiza Git.
+
+### 19.2. Decisão permanente de integração
+
+O responsável esclareceu expressamente que a decisão de não criar diretório/repositório Git independente para o Assembler já havia sido tomada desde a implementação do gerador de código VM e do gerador de código Assembly. O Assembler será integrado ao JackCompiler existente, preservando o propósito de construir um ambiente de desenvolvimento completo para Jack.
+
+O professor já conhece a decisão e a dedução acadêmica correspondente já foi aplicada à avaliação. Portanto:
+- não reabrir a discussão sobre criar um repositório `assembler`;
+- não tratar a integração como pendência;
+- não recomendar repositório independente;
+- manter a funcionalidade na arquitetura e no repositório JackCompiler.
+
+### 19.3. Objetivo e organização acadêmica
+
+O objetivo é traduzir arquivos Assembly Hack `.asm` em código de máquina `.hack`, executável no CPU Emulator.
+
+O material organiza o trabalho em duas etapas:
+1. montador para programas sem símbolos, com A-instructions numéricas e C-instructions;
+2. montador completo com rótulos, variáveis e símbolos predefinidos, utilizando duas passagens.
+
+Essa divisão é organização conceitual de desenvolvimento/validação; não deve ser convertida automaticamente em incrementos formais aprovados.
+
+### 19.4. Interface proposta e compatibilidade
+
+A especificação encaminhada propõe:
+
+```text
+jack_cli --assemble caminho/Programa.asm
+```
+
+Comportamento proposto: receber arquivo `.asm` individual e gerar `.hack` no mesmo diretório, com o mesmo nome-base. Não introduzir diretórios, recursividade ou listas arbitrárias de arquivos sem decisão do responsável.
+
+O nome `--assemble` é uma proposta operacional presente na especificação encaminhada. Se o Desenvolvedor apontar conflito ou sugerir alteração, o Analista deverá avaliar e submeter a questão ao responsável; não presumir que o nome esteja irrevogavelmente aprovado.
+
+Preservar os comandos e fluxos existentes:
+- `--compile`: Jack → VM;
+- `--translate`: VM → Assembly Hack;
+- `--help` e `-h`;
+- menu interativo e demais funcionalidades.
+
+Não introduzir `--compile-asm` nem comando combinado sem decisão expressa. As responsabilidades Jack → VM, VM → Assembly e Assembly → código de máquina permanecem distintas.
+
+### 19.5. Formato de saída e instruções
+
+O arquivo `.hack` deverá conter uma instrução por linha, cada uma com exatamente 16 bits (`0`/`1`). Linhas vazias, comentários `//` (inclusive ao final de linha) e rótulos não produzem linhas de saída.
+
+**A-instruction:** `@valor`; intervalo numérico de 0 a 32767; codificação `0` seguido do valor em 15 bits.
+
+**C-instruction:** formato textual geral `dest=comp;jump`, com campos opcionais conforme a sintaxe Hack; formato binário `111accccccdddjjj`.
+
+Exemplo do material: `MD=M+1` → `1111110111011000`.
+
+#### Tabela `comp`
+
+| Mnemônico | a | cccccc |
+|---|---:|---|
+| `0` | 0 | `101010` |
+| `1` | 0 | `111111` |
+| `-1` | 0 | `111010` |
+| `D` | 0 | `001100` |
+| `A` | 0 | `110000` |
+| `M` | 1 | `110000` |
+| `!D` | 0 | `001101` |
+| `!A` | 0 | `110001` |
+| `!M` | 1 | `110001` |
+| `-D` | 0 | `001111` |
+| `-A` | 0 | `110011` |
+| `-M` | 1 | `110011` |
+| `D+1` | 0 | `011111` |
+| `A+1` | 0 | `110111` |
+| `M+1` | 1 | `110111` |
+| `D-1` | 0 | `001110` |
+| `A-1` | 0 | `110010` |
+| `M-1` | 1 | `110010` |
+| `D+A` | 0 | `000010` |
+| `D+M` | 1 | `000010` |
+| `D-A` | 0 | `010011` |
+| `D-M` | 1 | `010011` |
+| `A-D` | 0 | `000111` |
+| `M-D` | 1 | `000111` |
+| `D&A` | 0 | `000000` |
+| `D&M` | 1 | `000000` |
+| `D\|A` | 0 | `010101` |
+| `D\|M` | 1 | `010101` |
+
+#### Tabela `dest`
+
+| Mnemônico | Bits |
+|---|---|
+| nenhum | `000` |
+| `M` | `001` |
+| `D` | `010` |
+| `MD` ou `DM` | `011` |
+| `A` | `100` |
+| `AM` | `101` |
+| `AD` | `110` |
+| `AMD` ou `ADM` | `111` |
+
+É obrigatório aceitar `DM` como equivalente a `MD` e `ADM` como equivalente a `AMD`: os arquivos `Rect.asm` e `Pong.asm` utilizam essas ordens.
+
+#### Tabela `jump`
+
+| Mnemônico | Bits |
+|---|---|
+| nenhum | `000` |
+| `JGT` | `001` |
+| `JEQ` | `010` |
+| `JGE` | `011` |
+| `JLT` | `100` |
+| `JNE` | `101` |
+| `JLE` | `110` |
+| `JMP` | `111` |
+
+### 19.6. Responsabilidades conceituais dos componentes
+
+O material descreve:
+
+**Parser**
+- percorrer o arquivo (`hasMoreInstructions()`, `advance()`);
+- classificar A, C e L (`A_INSTRUCTION`, `C_INSTRUCTION`, `L_INSTRUCTION`);
+- extrair `symbol()` de `@xxx` ou `(xxx)`;
+- extrair `dest()`, `comp()` e `jump()`;
+- remover comentários e espaços e ignorar linhas vazias;
+- reconhecer rótulos na primeira passagem.
+
+**Code**
+- converter `comp`, `dest` e `jump` nos campos binários correspondentes.
+
+**SymbolTable**
+- inicializar símbolos predefinidos;
+- disponibilizar operações equivalentes a `addEntry(symbol,address)`, `contains(symbol)` e `getAddress(symbol)`.
+
+A organização efetiva de classes, arquivos, namespaces e APIs deverá respeitar a arquitetura existente e ser documentada pelo Desenvolvedor. O Analista não presume nomes ou interfaces internas não aprovados.
+
+### 19.7. Primeira etapa — programas sem símbolos
+
+Os casos indicados pelo professor são:
+
+| Arquivo | Comportamento esperado |
+|---|---|
+| `Add.asm` | soma; RAM[0] = 5 |
+| `MaxL.asm` | maior entre RAM[0] e RAM[1] em RAM[2] |
+| `RectL.asm` | retângulo na tela, altura indicada por RAM[0] |
+| `PongL.asm` | jogo Pong; recomendado |
+
+Add, MaxL e RectL são obrigatórios segundo o material; PongL é recomendado. Nesta etapa, os programas de teste não utilizam rótulos nem variáveis.
+
+### 19.8. Segunda etapa — símbolos e duas passagens
+
+Símbolos predefinidos:
+- `R0`–`R15` = 0–15;
+- `SP=0`, `LCL=1`, `ARG=2`, `THIS=3`, `THAT=4`;
+- `SCREEN=16384`;
+- `KBD=24576`.
+
+**Primeira passagem**
+- contador ROM inicia em zero;
+- instruções A e C incrementam o contador;
+- rótulos não incrementam o contador;
+- `(XXX)` registra `XXX` no endereço da próxima instrução;
+- não gera código binário.
+
+**Segunda passagem**
+- `@xxx` numérico usa o valor;
+- símbolo existente usa o endereço registrado;
+- símbolo não encontrado é variável, alocada a partir de 16, sequencialmente;
+- instruções C são codificadas pelas tabelas;
+- rótulos não geram código.
+
+O uso de rótulos antes de sua declaração deve funcionar por causa das duas passagens.
+
+Arquivos indicados:
+- `Max.asm`: rótulos e símbolos predefinidos;
+- `Rect.asm`: rótulos, variáveis `n` e `addr`, `SCREEN` e `DM=`;
+- `Pong.asm`: milhares de rótulos e variáveis.
+
+Max e Rect são obrigatórios; Pong é recomendado. As saídas `.hack` de Max, Rect e Pong devem ser idênticas às saídas correspondentes de MaxL, RectL e PongL, respectivamente.
+
+### 19.9. Validação e evidências
+
+O material recomenda gerar `.hack`, comparar com o Assembler oficial Nand2Tetris ou Web IDE usando `diff` e executar os programas no CPU Emulator.
+
+Verificações funcionais:
+- Add: RAM[0] = 5;
+- Max: maior valor entre RAM[0] e RAM[1] em RAM[2];
+- Rect: desenho do retângulo conforme RAM[0];
+- Pong: jogo executável e controlável pelas setas.
+
+A comparação byte a byte com a referência e a execução no emulador são frentes distintas; uma não substitui a outra. O relatório do Testador deverá registrar ambientes, arquivos, comandos, resultados e proveniência.
+
+O PDF também menciona vídeo acadêmico de até 15 minutos, com apresentação da arquitetura, etapas, comparação e execução, além de README com link. Isso pertence à entrega acadêmica descrita pelo professor. Não foi assumido como obrigação do Desenvolvedor na especificação técnica do JackCompiler; eventual vídeo e organização da entrega acadêmica serão coordenados separadamente pelo responsável.
+
+### 19.10. Restrições arquiteturais e integração
+
+A especificação encaminhada preserva:
+- C++17;
+- `jack_core` independente de Qt;
+- `jack_cli` independente de Qt;
+- GUI Qt separada;
+- inclusão explícita de novos `.cpp` em `CORE_SOURCES` no `CMakeLists.txt`;
+- regressão das funcionalidades existentes;
+- ausência de dependência Qt no Assembler.
+
+O Assembler não é o VMTranslator. O fluxo VM → Assembly Hack permanece distinto de Assembly Hack → código de máquina.
+
+### 19.11. Organização sugerida e critérios de aceitação
+
+A especificação enviada organiza o trabalho em blocos:
+- **A:** parser, codificação e programas sem símbolos;
+- **B:** tabela de símbolos e montagem em duas passagens;
+- **C:** integração à CLI, regressão, documentação e validação final.
+
+Esses blocos são uma proposta de sequenciamento técnico, não incrementos formais previamente aprovados.
+
+Critérios gerais para a futura avaliação:
+1. codificação A-instruction no intervalo válido;
+2. codificação de todas as entradas `comp`, `dest` e `jump`;
+3. aceitação de `DM`/`MD` e `ADM`/`AMD`;
+4. remoção correta de comentários, espaços e linhas vazias;
+5. montagem correta dos programas sem símbolos;
+6. resolução de rótulos, símbolos predefinidos e variáveis em duas passagens;
+7. identidade dos `.hack` com as referências;
+8. execução funcional no CPU Emulator;
+9. integração sem regressões nos comandos e funcionalidades existentes;
+10. tratamento controlado de erros e ausência de publicação parcial, conforme a especificação encaminhada;
+11. documentação consistente com a implementação entregue.
+
+### 19.12. Especificação encaminhada ao Desenvolvedor
+
+Foi elaborado e encaminhado o documento **“ESPECIFICAÇÃO DE DESENVOLVIMENTO — ASSEMBLER HACK / Última funcionalidade da CLI — JackCompiler”**. Ele contém contexto, restrições, proposta de CLI, instruções A/C, tabelas, responsabilidades conceituais, duas etapas de montagem, testes acadêmicos, critérios de validação, regressão, documentação e pedido de análise de incompatibilidades com a arquitetura, além de solicitação de handoff com identificação do snapshot/hash.
+
+Esse envio não comprova implementação. O próximo registro do Analista deverá considerar o retorno efetivo do Desenvolvedor, em particular incompatibilidades, ambiguidades, decisões necessárias ao responsável, escopo implementado e identidade do snapshot. Depois, incorporar o parecer independente do Testador com proveniência.
+
+### 19.13. Relação com o primeiro release oficial
+
+O responsável estabeleceu como objetivo que, após a conclusão do Assembler, o projeto esteja apto ao primeiro release oficial. Isso é marco de planejamento, não declaração antecipada de que a implementação, homologação, documentação ou publicação estejam concluídas.
+
+Não declarar:
+- implementação concluída sem handoff do Desenvolvedor;
+- homologação aprovada sem avaliação do Testador;
+- encerramento sem decisão do responsável quando aplicável;
+- commit, tag, push ou GitHub Release sem confirmação do GitKeeper/responsável;
+- binário publicado sem evidência específica.
+
+### 19.14. Orientação de continuidade
+
+À medida que o responsável trouxer os resultados de cada etapa:
+1. atualizar o handoff com fatos e proveniência;
+2. distinguir especificação, implementação, testes do responsável, avaliação independente e decisão formal;
+3. preservar a integração ao JackCompiler existente;
+4. tratar `--assemble` como proposta operacional até confirmação quando houver divergência;
+5. não transformar blocos A/B/C em incrementos formais sem aprovação;
+6. não ampliar escopo por inferência;
+7. não executar código, build, testes ou Git no papel de Analista;
+8. não confundir os três fluxos: Jack → VM, VM → Assembly Hack e Assembly Hack → `.hack`;
+9. avaliar a aptidão para release somente após as evidências técnicas e documentais;
+10. manter o Arquiteto de Documentação atualizado quando solicitado.
+
+### 19.15. Registro de mudanças — 07/12/2026
+
+- Atualizado o cabeçalho do handoff.
+- Incorporada a homologação Linux CLI 0.5, com ambiente, fonte, testes, binário, pacote, decisões de escopo e parecer.
+- Registrada a decisão permanente de integrar o Assembler ao JackCompiler existente, sem repositório independente.
+- Incorporados os requisitos do material do professor, incluindo as duas etapas, tabelas de codificação, símbolos e casos de teste.
+- Registrada a exigência de aceitar `DM`/`MD` e `ADM`/`AMD`.
+- Identificado `--assemble` como proposta operacional da especificação encaminhada, sem presumir que seja decisão imutável.
+- Registrado o envio da especificação ao Desenvolvedor e o estado inicial da etapa.
+- Separadas conclusão técnica, aptidão para o primeiro release oficial e publicação efetiva.
+- Nenhuma implementação, teste, alteração de código ou operação Git foi realizada pelo Analista.
+
+
+---
+
+## 20. Assembler Hack — atualização analítica de 08/12/2026
+
+### 20.1. Escopo, arquitetura e sequência
+
+O Assembler Hack é a última funcionalidade prevista para a CLI no
+planejamento atual. Seu objetivo é traduzir arquivos Assembly Hack
+(`.asm`) em código de máquina Hack (`.hack`), executável no CPU Emulator.
+
+A decisão arquitetural permanente é integrar o Assembler ao
+JackCompiler existente. Não criar repositório ou projeto Git separado.
+A implementação deve preservar:
+
+- C++17;
+- `jack_core` independente de Qt;
+- `jack_cli` independente de Qt;
+- GUI Qt como camada separada;
+- os fluxos distintos Jack → VM, VM → Assembly Hack e Assembly Hack →
+  código de máquina Hack;
+- os comandos/fluxos existentes `--compile` e `--translate`.
+
+A sequência A/B/C, que na seção 19.11 aparecia como organização sugerida,
+foi posteriormente adotada nos handoffs técnicos como sequência efetiva
+de implementação:
+
+1. **Incremento A:** parser, codificação das instruções Hack e montagem
+   sem resolução de símbolos;
+2. **Incremento B:** tabela de símbolos Hack independente, resolução de
+   labels e alocação de variáveis em duas passagens;
+3. **Incremento C:** integração à CLI, comando `--assemble`, publicação
+   segura do `.hack`, diagnósticos, regressão e homologação.
+
+A existência de A e B não significa que o Assembler esteja integrado à
+CLI nem que a funcionalidade completa esteja concluída.
+
+### 20.2. Requisitos acadêmicos e decisões aprovadas
+
+O material do professor estabelece, entre outros requisitos:
+
+- uma instrução binária de 16 bits por linha;
+- comentários `//`, linhas vazias e labels sem emissão de instrução;
+- A-instruction numérica entre 0 e 32767;
+- codificação C no formato `111accccccdddjjj`;
+- tabelas `comp`, `dest` e `jump`;
+- símbolos predefinidos `R0`–`R15`, `SP`, `LCL`, `ARG`, `THIS`, `THAT`,
+  `SCREEN` e `KBD`;
+- duas passagens para registrar labels e resolver símbolos;
+- variáveis desconhecidas alocadas a partir de RAM 16.
+
+São requisitos acadêmicos explícitos os sinônimos `DM` como equivalente
+ a `MD`, e `ADM` como equivalente a `AMD`. A ausência de evidência
+específica nos relatórios atuais não comprova defeito, mas impede afirmar
+que esses casos foram cobertos na avaliação independente.
+
+As decisões P-01 a P-07 da especificação operacional do Incremento B
+foram aprovadas pelo responsável e devem ser preservadas:
+
+- **P-01 — gramática:** identificadores ASCII convencionais Hack,
+  case-sensitive;
+- **P-02 — duplicidades/colisões:** rejeitar labels duplicados e
+  colisões com símbolos predefinidos;
+- **P-03 — label final:** aceitar label final, desde que o endereço
+  referenciado seja codificável por A-instruction;
+- **P-04 — RAM:** variáveis somente no intervalo 16–16383; esgotamento
+  deve produzir erro;
+- **P-05 — símbolo desconhecido:** símbolo válido não predefinido e não
+  resolvido como label, usado em `@NOME`, é variável automática;
+- **P-06 — erros:** interromper no primeiro erro, informando a linha
+  física;
+- **P-07 — arquitetura:** preservar interfaces públicas do A quando
+  possível; manter tabela de símbolos Hack própria, sem reutilizar a
+  tabela de símbolos Jack e sem dependência Qt.
+
+Essas decisões estão aprovadas. Não reabri-las sem solicitação expressa
+do responsável.
+
+### 20.3. Incremento A — estado e parecer
+
+**Implementação:** concluída no escopo técnico comunicado pelo
+Desenvolvedor.
+
+Escopo registrado:
+- Parser, Code e Assembler;
+- codificação de A-instructions numéricas e C-instructions;
+- reconhecimento de L-instructions sem resolução de símbolos;
+- integração ao `jack_core`, sem Qt.
+
+Snapshot avaliado:
+- `JackCompiler_IncrementoA_Assembler_sem_simbolos.zip`;
+- SHA-256:
+  `d0ea2d6ba2fea26d77b21f99de637187627e865efb517b52bfe869de9db162ad`.
+
+Validação e proveniência:
+- build Windows/MinGW informado pelo responsável: sucesso;
+- avaliação independente Debian GNU/Linux 13 x86_64, GCC 14.2.0,
+  CMake 3.31.6;
+- CTest independente: 6/6 PASS, incluindo `assembler_tests`;
+- comparações com referências disponíveis: `Add.asm`, `MaxL.asm`,
+  `RectL.asm` e `PongL.asm`, todas idênticas nos casos relatados.
+
+O parecer independente do Incremento A foi **INCONCLUSIVO PARA
+HOMOLOGAÇÃO INTEGRAL**, devido à ausência de avaliação independente
+Windows e de execução no CPU Emulator oficial. A inconclusão não é
+reprovação do componente e não impediu a continuidade para B. Não
+reclassificar A como integralmente homologado.
+
+Foi observada uma limitação de contrato: `Assembler::assemble()` pode
+escrever instruções válidas no `ostream` antes de encontrar erro
+posterior. A montagem retorna falha e diagnóstico, mas o fluxo pode
+conter conteúdo parcial. O requisito de impedir a publicação de `.hack`
+parcial deve ser atendido pela camada de integração/publicação, sem
+presumir que a interface do Assembler tenha sido alterada.
+
+### 20.4. Incremento B — decisões, implementação e correção
+
+**Implementação corrigida:** concluída no escopo aprovado, conforme
+handoff do Desenvolvedor.
+
+A implementação acrescentou:
+- `SymbolTable` Hack independente;
+- validação da gramática de símbolos;
+- montagem em duas passagens;
+- resolução de labels anteriores e posteriores;
+- símbolos predefinidos;
+- alocação automática de variáveis a partir da RAM 16;
+- rejeição de duplicidades, colisões, símbolos inválidos e esgotamento
+  da RAM.
+
+Na primeira avaliação independente do B, o snapshot original foi
+**REPROVADO** por DEF-B-001: whitespace interno em identificadores era
+removido, fazendo entradas inválidas como `@FOO BAR` e `(FOO BAR)` serem
+aceitas como `FOOBAR`.
+
+O responsável autorizou a correção restrita a esse achado. O Desenvolvedor
+alterou `core/src/assembler/assemblerparser.cpp` e
+`tests/assembler_tests.cpp`. O snapshot corrigido submetido à
+reavaliação foi:
+
+- `JackCompiler_IncrementoB_DEF-B-001_correcao_snapshot(1).zip`;
+- SHA-256:
+  `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`.
+
+A primeira reprovação permanece como registro histórico do snapshot
+original. Não deve ser apagada nem confundida com o parecer da versão
+corrigida.
+
+### 20.5. Incremento B — avaliação independente
+
+O Testador avaliou o snapshot corrigido em cópia isolada no Debian GNU/Linux
+13 x86_64, GCC 14.2.0 e CMake 3.31.6. Resultados registrados:
+
+- configuração CMake: PASS;
+- build completo: PASS;
+- CTest: 6/6 PASS (`comparadorxml_regression_tests`,
+  `vmtranslator_tests`, `vmtranslator_functional_tests`,
+  `vmtranslator_cli_integration`, `assemblypublisher_tests` e
+  `assembler_tests`);
+- DEF-B-001 não reproduzido;
+- espaços/tabs internos em operandos A e labels rejeitados sem emissão
+  Hack; whitespace externo/estrutural permitido aceito nos casos
+  exercitados;
+- LF/CRLF consistentes e diagnóstico de linha física correto no caso
+  multilinha avaliado;
+- casos representativos de P-01, labels forward/backward, duplicidade,
+  colisões e símbolos predefinidos aprovados;
+- 23 símbolos predefinidos verificados;
+- primeira variável em RAM 16, reutilização de endereço, alocação até
+  16383 e rejeição por esgotamento verificadas;
+- `@32767` aceito; `@32768` e `@-1` rejeitados;
+- casos representativos de codificação A/C aprovados;
+- `Add.hack`, `Max.hack` e `Rect.hack` idênticos às referências
+  disponíveis;
+- equivalências MaxL/Max, RectL/Rect e PongL/Pong preservadas nos
+  materiais disponíveis.
+
+Não havia `Pong.hack` no pacote; portanto, não afirmar comparação binária
+com referência oficial `.hack` de Pong.
+
+**Parecer independente:** **APROVADO**, restrito ao snapshot corrigido
+identificado e aos testes executados. O parecer não é homologação formal
+pelo responsável e não certifica outros snapshots, ambientes ou
+cobertura não executada.
+
+O responsável informou build Windows/MinGW e CTest 7/7 PASS após integrar
+a correção no checkout local. Essa é evidência do responsável, não teste
+independente Windows do Testador.
+
+Limitações expressas do parecer:
+- Windows/MinGW independente pelo Testador: não executado;
+- CPU Emulator oficial: não executado;
+- cobertura exaustiva de todas as combinações P-01 e campos C: não
+  executada;
+- `DM`/`ADM`: não explicitamente cobertos no relatório da reavaliação;
+- comparação oficial `Pong.hack`: referência ausente;
+- `--assemble`: fora do escopo e não implementado/avaliado.
+
+A aprovação técnica do Testador não substitui a decisão de homologação
+formal do responsável. Até os handoffs de 08/12/2026, essa homologação
+formal de B permanece pendente.
+
+### 20.6. Incremento C — escopo futuro e critérios analíticos
+
+**Estado:** planejado; não iniciado nos handoffs atualizados de
+Desenvolvedor e Testador em 08/12/2026.
+
+O comando previsto na especificação é:
+
+```text
+jack_cli --assemble caminho/Programa.asm
+```
+
+O escopo operacional a consolidar deve abranger:
+- aceitar arquivo `.asm` individual;
+- gerar `.hack` no mesmo diretório e com o mesmo nome-base;
+- atualizar `--help` e diagnósticos/códigos de saída;
+- preservar `--compile`, `--translate`, `--help` e o menu interativo;
+- não introduzir dependência Qt no core ou na CLI;
+- documentar o fluxo e seus limites;
+- não adicionar suporte a diretórios/recursividade sem decisão expressa.
+
+Critério crítico de publicação: somente disponibilizar/substituir o
+arquivo final `.hack` depois que a montagem inteira terminar com sucesso.
+Uma montagem inválida não pode publicar arquivo parcial nem destruir um
+`.hack` anterior. Falhas de abertura, escrita, fechamento ou publicação
+devem ser tratadas; temporários devem ser limpos quando houver falha.
+A solução deve ser verificada contra o `AssemblyPublisher` vigente, sem
+presumir que a implementação existente satisfaça automaticamente as
+necessidades do Assembler. Atomicidade da publicação não deve ser
+confundida com durabilidade após queda de energia.
+
+A regressão do Incremento C deverá abranger, no mínimo:
+- montagem válida e inválida;
+- arquivo inexistente e extensão inválida;
+- destino `.hack` preexistente e preservação do conteúdo em falha;
+- falhas de gravação/publicação e fault injection;
+- caminhos com espaços;
+- ajuda, diagnósticos e códigos de saída;
+- regressão dos fluxos `--compile`, `--translate` e menu interativo;
+- testes do Assembler, AssemblyPublisher, VMTranslator, Comparador XML
+  e integração CLI, conforme os targets/opções existentes no snapshot
+  efetivamente utilizado.
+
+A validação global ainda deverá obter evidência explícita para `DM` e
+`ADM`, cobrir de forma adequada as tabelas `comp`, `dest` e `jump`,
+verificar limites ROM/endereços de labels, e executar os programas
+acadêmicos aplicáveis no CPU Emulator oficial ou registrar formalmente
+as limitações aceitas pelo responsável. A execução no CPU Emulator é
+validação acadêmica ponta a ponta; não deve ser confundida com os testes
+unitários do núcleo.
+
+A avaliação independente do Testador deverá ocorrer sobre snapshot
+identificado por hash, em cópia isolada, com resultados e limitações
+registrados. A decisão de homologação/encerramento cabe ao responsável.
+
+### 20.7. Quadro de estado em 08/12/2026
+
+| Elemento | Estado analítico |
+|---|---|
+| Arquitetura de integração ao JackCompiler existente | Decisão permanente aprovada |
+| Incremento A — implementação | Concluída |
+| Incremento A — avaliação independente | INCONCLUSIVA para homologação integral |
+| Incremento B — implementação corrigida | Concluída no escopo aprovado |
+| Incremento B — avaliação independente | APROVADO para snapshot SHA-256 `378a7215...92d33d` |
+| Incremento B — homologação formal | Pendente do responsável |
+| `DM`/`ADM` — evidência específica | Pendente de comprovação explícita |
+| CPU Emulator oficial | Não executado nas avaliações A/B registradas |
+| Teste independente Windows do B | Não executado pelo Testador |
+| Cobertura exaustiva das tabelas C | Não demonstrada |
+| Incremento C / `--assemble` | Planejado; não iniciado |
+| Integração Assembler à CLI | Não implementada nos handoffs recebidos |
+| Primeiro release oficial | Objetivo futuro; sem publicação confirmada |
+
+### 20.8. Parecer do Analista e orientações de continuidade
+
+Com base nos handoffs atualizados do Desenvolvedor e do Testador, o
+Analista considera adequado registrar A como implementação concluída
+com homologação integral inconclusiva, e B como implementação corrigida
+tecnicamente aprovada pelo Testador no snapshot identificado. Não há
+fundamento para reabrir A ou B apenas pelas lacunas de evidência listadas;
+elas devem permanecer visíveis e ser tratadas conforme decisão do
+responsável e planejamento da integração final.
+
+Antes de declarar o Assembler integralmente concluído, permanecem
+necessários: comprovação explícita de `DM`/`ADM`, validação acadêmica no
+CPU Emulator oficial ou aceitação formal da limitação, avaliação
+independente Windows se exigida pelo responsável, cobertura adequada das
+tabelas de codificação e integração/publicação segura por meio do
+Incremento C.
+
+O Analista não declara homologação formal de B, encerramento de A/B,
+início de C, publicação de binário, commit, tag, release ou push. Esses
+estados dependem de confirmação/decisão de seus responsáveis.
+
+### 20.9. Proveniência e responsabilidades
+
+- **Desenvolvedor:** handoff `desenvolvedor(20261208-161128).md`, seção
+  34 (implementação A/B, correção DEF-B-001, snapshot, estado e
+  recomendações para C).
+- **Testador:** handoff `testador(20261208-161129).md`, seção 18
+  (reavaliação independente B, artefatos, ambiente, resultados,
+  limitações e parecer).
+- **Analista:** este registro consolida requisitos, decisões aprovadas,
+  critérios e estado decisório. Não representa inspeção do checkout,
+  execução de build/testes ou operação Git pelo Analista.
+
+### 20.10. Registro de mudanças — 08/12/2026
+
+- Atualizado o cabeçalho e a fase mais recente incorporada.
+- Confrontados os handoffs atualizados do Desenvolvedor, Testador e a
+  versão anterior deste handoff.
+- Incorporados os resultados de A e B, hashes, proveniência, pareceres e
+  limitações sem apagar o histórico da primeira reprovação de B.
+- Consolidada a aprovação das decisões P-01 a P-07.
+- Atualizada a sequência A/B/C, distinguindo a proposta histórica da
+  execução já realizada e da etapa C ainda não iniciada.
+- Reafirmada a pendência de comprovação explícita de `DM`/`ADM`, CPU
+  Emulator oficial, cobertura exaustiva e validação independente Windows.
+- Nenhuma implementação, alteração de código, build, teste ou operação
+  Git foi realizada pelo Analista.
+
+
+## 21. Atualização analítica após homologação dos Incrementos B e C — 08/12/2026
+
+### 21.1. Finalidade e fontes confrontadas
+
+Esta seção complementa a fotografia histórica da seção 20, que foi redigida antes da conclusão do Incremento C e antes da decisão formal do responsável sobre B e C. A seção 20 permanece preservada como registro histórico; nos pontos de estado atual, esta seção 21 prevalece.
+
+Foram confrontados:
+
+- handoff anterior do Analista: `JackCompiler_Handoff_Analista_Atualizado_2026-12-08.md` (versão de 1.881 linhas, anterior à homologação de B/C);
+- handoff do Desenvolvedor: `desenvolvedor(20261208-193351).md`;
+- handoff do Testador: `testador(20261208-193352).md`, especialmente as seções 18 e 19;
+- comunicação posterior do responsável, registrada no contexto desta conversa, confirmando a homologação formal de B e C em 08/12/2026.
+
+O Analista não executou novamente os testes, não inspecionou o checkout local, não comparou os ZIPs por conta própria e não realizou operações Git. Os resultados abaixo são consolidação documental com proveniência atribuída ao Desenvolvedor, ao Testador e ao responsável.
+
+### 21.2. Estado consolidado dos incrementos
+
+| Incremento | Implementação reportada | Parecer técnico independente | Decisão do responsável | Estado atual registrado pelo Analista |
+|---|---|---|---|---|
+| A — parser/codificação sem símbolos | Concluída e incorporada como base dos incrementos posteriores | **INCONCLUSIVO para homologação integral** | Não há homologação isolada registrada | Base implementada; não declarar homologação isolada |
+| B — tabela de símbolos e duas passagens | Concluída após correção DEF-B-001 | **APROVADO** para o snapshot corrigido | **HOMOLOGADO em 08/12/2026** | Homologado no snapshot identificado abaixo |
+| C — integração CLI e publicação segura | Concluída | **APROVADO, COM OBSERVAÇÃO RESIDUAL DOCUMENTADA** | **HOMOLOGADO em 08/12/2026**, com aceitação expressa de `OBS-C-002-TOCTOU` | Homologado no snapshot identificado abaixo, mantendo a ressalva |
+
+A decisão de homologação é do responsável. Não deve ser atribuída ao Testador nem usada para reescrever seus pareceres técnicos. A aprovação técnica e a homologação formal são registros diferentes e coexistentes.
+
+### 21.3. Incremento B — resultado e identidade do snapshot
+
+O Testador reavaliou o snapshot corrigido após a identificação de `DEF-B-001`, que consistia na remoção indevida de whitespace interno em identificadores. Na primeira avaliação, o snapshot original foi reprovado por esse defeito. A reavaliação do novo snapshot não reproduziu o problema: operandos A e labels com espaços/tabs internos foram rejeitados sem emissão Hack, enquanto whitespace externo/estrutural dos casos previstos continuou aceito.
+
+Identidade do snapshot corrigido homologado:
+
+- Arquivo: `JackCompiler_IncrementoB_DEF-B-001_correcao_snapshot(1).zip`.
+- SHA-256: `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`.
+- Ambiente independente: Debian GNU/Linux 13 x86_64, GCC 14.2.0, CMake 3.31.6.
+- Configuração e build: PASS.
+- CTest: 6/6 PASS.
+- Comparações binárias disponíveis: `Add.hack`, `Max.hack` e `Rect.hack` idênticos às referências; `MaxL`/`Max`, `RectL`/`Rect` e `PongL`/`Pong` equivalentes conforme os materiais disponíveis.
+- Parecer do Testador: **APROVADO**, limitado ao snapshot, ambiente e casos exercitados.
+- Decisão posterior do responsável: **HOMOLOGADO em 08/12/2026**.
+
+Limitações que permanecem: avaliação independente Windows não executada para B; CPU Emulator oficial não executado; referência oficial `Pong.hack` indisponível; cobertura exaustiva das combinações de gramática e das tabelas C não demonstrada. O handoff do Testador não apresenta evidência específica identificável de execução dos aliases `DM` e `ADM`; portanto, o Analista mantém esse ponto como **evidência não localizada**, sem inferir que a implementação esteja incorreta e sem reabrir B automaticamente.
+
+### 21.4. Incremento C — integração CLI, correções e resultado independente
+
+O Incremento C integrou o Assembler ao executável `jack_cli` por meio do comando:
+
+```text
+jack_cli --assemble caminho/Programa.asm
+```
+
+A saída `.hack` é produzida no mesmo diretório e com o mesmo nome-base. O escopo preserva os fluxos `--compile` e `--translate`, o menu interativo e a separação entre core C++17 independente de Qt, CLI independente de Qt e GUI Qt. Não houve criação de executável ou repositório separado para o Assembler.
+
+A avaliação independente original identificou problemas na validação de argumentos excedentes em `--help` e no tratamento de caminhos Unicode de `--compile` no Windows. Ambos foram corrigidos e reavaliados. O parecer final do Testador para o snapshot corrigido é **APROVADO, COM OBSERVAÇÃO RESIDUAL DOCUMENTADA**.
+
+Identidade do snapshot corrigido homologado:
+
+- Arquivo: `JackCompiler_IncrementoC_correcoes_OBS-C-001_OBS-C-002_snapshot.zip`.
+- SHA-256: `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`.
+- Linux: build PASS; CTest 8/8 PASS.
+- Windows: build PASS; CTest 9/9 PASS, com execução relatada pelo responsável e transcrição de console fornecida ao Testador; os logs brutos não foram anexados ao pacote do Testador.
+- `OBS-C-001` (`--help` com argumentos excedentes): corrigido e validado.
+- `OBS-C-002-UNICODE` (caminhos/conteúdo Unicode em `--compile` no Windows): corrigido e validado.
+- `OBS-C-002-TOCTOU` (janela potencial na reserva/abertura do temporário no Publisher Windows): permanece como observação estática residual. Os testes de Publisher passaram, mas não houve teste de estresse que demonstre a inexistência absoluta da janela.
+- `OBS-C-003`: problema do script auxiliar de avaliação, não defeito do produto.
+
+O responsável homologou C em 08/12/2026 aceitando expressamente `OBS-C-002-TOCTOU`. A aceitação não significa que o risco foi corrigido, eliminado ou considerado inexistente. Também não significa que CPU Emulator, GUI Qt, falhas físicas reais de disco/flush/fsync/close ou estresse TOCTOU tenham sido testados.
+
+### 21.5. Ressalvas e limites de evidência que permanecem
+
+Os pontos abaixo permanecem como limitações de evidência ou validações não executadas. Não devem ser convertidos em defeitos confirmados sem reprodução:
+
+1. **CPU Emulator oficial:** não executado nas avaliações independentes A/B/C aqui consolidadas.
+2. **`Pong.hack` oficial:** não estava disponível para comparação; houve comparação de equivalência `PongL.asm`/`Pong.asm` nos materiais disponíveis, não comparação com referência oficial `.hack`.
+3. **`DM` e `ADM`:** requisito acadêmico conhecido, mas a evidência específica de teste não foi localizada no handoff do Testador. Solicitar confirmação documental ao Testador, se o responsável considerar necessário antes do release.
+4. **GUI Qt:** fora do escopo das avaliações do Assembler; builds de avaliação foram configurados sem GUI (`BUILD_GUI=OFF`).
+5. **Falhas físicas de armazenamento:** falhas reais de disco, flush, fsync e close não foram executadas; testes simulados/injetados não equivalem a falhas físicas.
+6. **TOCTOU:** não houve estresse concorrente suficiente para eliminar a incerteza; o risco foi aceito pelo responsável para homologação de C.
+7. **Cobertura exaustiva:** não foi demonstrada cobertura exaustiva de todas as combinações `comp`, `dest` e `jump`, nem de toda a gramática.
+8. **Windows independente em B:** não executado pelo Testador; não confundir com builds/testes Windows relatados pelo responsável para C.
+9. **Fixtures no snapshot C corrigido:** o Testador relata que fixtures Nand2Tetris ausentes no ZIP corrigido foram complementados somente na cópia isolada de avaliação Linux. Não declarar que o ZIP, isoladamente, continha todos os fixtures para `assembler_tests`.
+
+Essas limitações não invalidam automaticamente as homologações já decididas. Qualquer validação complementar deve ser delimitada pelo responsável e não implica reabrir os incrementos homologados.
+
+### 21.6. Estado da frente Assembler e recomendações do Analista
+
+Do ponto de vista de requisitos e implementação reportada, os três incrementos previstos foram concluídos. B e C receberam homologação formal do responsável. A foi incorporado como base de B/C, mas não possui homologação isolada; seu parecer independente permanece inconclusivo para homologação integral.
+
+O Analista recomenda:
+
+- considerar concluída a implementação funcional do Assembler na CLI, dentro do escopo A/B/C e das limitações documentadas;
+- não abrir nova tarefa de implementação nem reabrir B/C sem justificativa técnica objetiva e decisão do responsável;
+- manter `OBS-C-002-TOCTOU` explícito em documentação e materiais de release;
+- solicitar ao Testador apenas a confirmação pontual da evidência de `DM`/`ADM`, se isso for condição definida pelo responsável; não repetir automaticamente a avaliação integral;
+- transferir a próxima frente para consolidação documental e preparação do primeiro release;
+- manter separados encerramento técnico, preparação de release, autorização de versionamento Git e publicação efetiva.
+
+A recomendação de encerramento técnico não deve ser apresentada como decisão administrativa já formalizada, a menos que o responsável a confirme expressamente. A homologação de B/C, por si só, não confirma encerramento administrativo, commit, push, tag, release ou publicação de binários.
+
+### 21.7. Próximas responsabilidades e dependências
+
+1. **Responsável pelo projeto:** confirmar se aceita as lacunas restantes (`DM`/`ADM`, CPU Emulator e outras limitações) como restrições documentadas para o primeiro release e se declara formalmente encerrada a frente Assembler.
+2. **Testador:** se solicitado, confirmar se `DM` e `ADM` foram efetivamente exercitados na avaliação de B ou C e registrar a evidência sem atribuir ao relatório uma execução que não ocorreu.
+3. **Arquiteto de Documentação:** conferir o estado atual dos documentos oficiais (`README.md`, arquitetura, testes, manual CLI, instalação/compilação e demais documentos aplicáveis), incorporar o Assembler e os resultados A/B/C, preservar a ressalva TOCTOU e alinhar os handoffs. O Analista não afirma que esses documentos já foram atualizados nem que o Arquiteto aceitou a transferência.
+4. **Desenvolvedor/responsável:** preparar, quando autorizado, os artefatos e instruções de distribuição; não presumir que o snapshot homologado já corresponde ao checkout atual.
+5. **GitKeeper:** somente após autorização explícita, verificar branch, working tree, histórico, identidade do snapshot e preparar proposta de commit/tag/publicação. Nenhuma operação Git está confirmada nesta atualização.
+6. **Responsável:** aprovar os materiais finais e autorizar separadamente qualquer publicação.
+
+### 21.8. Registro de proveniência e mudanças desta atualização
+
+- Desenvolvedor: `desenvolvedor(20261208-193351).md`, seções 3 a 7, para implementação, hashes, correções, builds, estado operacional e distinções de homologação.
+- Testador: `testador(20261208-193352).md`, seção 18, para reavaliação independente de B; seção 19, para avaliação independente de C, limitações e parecer.
+- Responsável: comunicação de 08/12/2026 confirmando homologação formal de B e C, com aceitação explícita da ressalva TOCTOU em C.
+- Analista: consolidação de requisitos, estados, decisões, ressalvas, recomendações e responsabilidades. Nenhuma execução de código, build, teste ou operação Git foi realizada pelo Analista.
+
+**Registro de atualização:** esta seção corrige o estado futuro descrito na seção 20.7–20.10 sem apagar os registros históricos. Em particular, o texto anterior que indicava C como não iniciado e B como pendente de homologação deve ser interpretado apenas como fotografia anterior à conclusão e à decisão do responsável em 08/12/2026.

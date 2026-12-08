@@ -474,7 +474,65 @@ permissão de escrita nesse diretório ainda pode substituir o pathname
 temporário. Não há garantia documentada de durabilidade da entrada do
 diretório após queda de energia.
 
-### 3.14. Sair
+### 3.14. Montar Assembly Hack para código de máquina
+
+Além da tradução VM → Assembly (`--translate`), a CLI oferece a montagem
+Assembly Hack → código de máquina Hack por meio de `--assemble`.
+
+Sintaxe:
+
+```text
+jack_cli --assemble <arquivo.asm>
+```
+
+Exemplo no PowerShell:
+
+```powershell
+.\build-cli\jack_cli.exe --assemble .\Programa.asm
+```
+
+Exemplo no Linux:
+
+```bash
+./build-linux-release/jack_cli --assemble ./Programa.asm
+```
+
+A operação recebe exatamente um arquivo `.asm`. O resultado é gravado no
+mesmo diretório, com o mesmo nome-base e extensão `.hack` (`Programa.hack`).
+Não são aceitos diretórios, múltiplos arquivos, processamento em lote ou
+recursividade. O comando não altera o menu interativo nem substitui
+`--compile` ou `--translate`.
+
+A montagem é concluída antes da publicação do arquivo final. Se houver erro
+de leitura, sintaxe, símbolo ou codificação, a CLI não publica saída parcial.
+Quando já existe um `.hack`, o Publisher utiliza o sufixo de backup
+`.bak.assembler` para proteger a substituição e informar caminhos de
+recuperação quando necessário.
+
+Códigos de saída documentados para o comando:
+
+| Código | Significado |
+|---:|---|
+| `0` | Montagem e publicação concluídas. |
+| `2` | Argumentos inválidos, entrada inexistente ou entrada que não é um arquivo `.asm`. |
+| `3` | Falha na leitura da entrada. |
+| `4` | Erro de sintaxe, símbolo ou codificação. |
+| `5` | Falha na preparação ou publicação do arquivo `.hack`. |
+
+Os diagnósticos incluem linha e coluna quando disponibilizadas pelo
+Assembler. A ajuda geral pode ser consultada com `jack_cli --help`.
+
+**Limite operacional conhecido:** a homologação do Incremento C aceitou
+expressamente a observação residual `OBS-C-002-TOCTOU` no Publisher Windows.
+Os testes executados passaram, mas não houve estresse concorrente capaz de
+demonstrar ausência absoluta de uma janela de troca do temporário. Utilize
+um diretório de saída confiável e controlado pelo usuário/processo. Essa
+observação não significa que a janela tenha sido corrigida ou eliminada.
+
+Consulte também [Montador Hack pela CLI](../assembler-cli.md) para os
+pormenores dos diagnósticos e da publicação.
+
+### 3.15. Sair
 
 No modo interativo, a opção 0 encerra a aplicação e apresenta a mensagem
 de encerramento.

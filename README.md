@@ -4,8 +4,9 @@ Compilador para a linguagem **Jack**, desenvolvido em C++ com
 arquitetura modular e interfaces gráfica e de linha de comando.
 
 O projeto implementa análise léxica e sintática, construção de AST,
-geração e comparação estrutural de XML, compilação Jack → VM e tradução
-VM → Assembly Hack. Sua arquitetura separa o núcleo de processamento das
+geração e comparação estrutural de XML, compilação Jack → VM, tradução
+VM → Assembly Hack e montagem Assembly Hack → código de máquina Hack
+(`.hack`). Sua arquitetura separa o núcleo de processamento das
 interfaces de execução e compartilha os componentes do núcleo utilizados
 por cada fluxo, mantendo as capacidades específicas de cada interface.
 
@@ -86,6 +87,24 @@ snapshot identificado no handoff do Testador; o Incremento 06 foi
 formalmente encerrado pelo responsável em 29/11/2026, com as ressalvas
 de cobertura e proveniência preservadas na documentação de testes.
 
+### Montagem Assembly Hack para código de máquina
+
+- Montagem de um arquivo `.asm` individual para `.hack` por meio do
+  comando não interativo `jack_cli --assemble caminho/Programa.asm`.
+- Reconhecimento de instruções A, C e labels, tabela de símbolos Hack,
+  resolução em duas passagens e codificação de instruções de 16 bits.
+- Publicação do resultado somente após a montagem bem-sucedida, com
+  proteção do destino existente e diagnóstico de falhas.
+
+O comando `--assemble` não é o tradutor VM → Assembly (`--translate`):
+recebe Assembly Hack e produz código de máquina Hack. Não aceita
+diretórios, lote ou recursividade. A implementação está integrada ao
+`jack_core` e ao executável `jack_cli`, sem um Assembler independente.
+A homologação de B e C foi confirmada pelo responsável em 08/12/2026;
+a ressalva residual `OBS-C-002-TOCTOU` do Publisher Windows permanece
+aceita e documentada. Consulte [Montador Hack pela CLI](docs/assembler-cli.md)
+e [Testes e validação](docs/tecnico/testes.md).
+
 ### Interface gráfica
 
 -   Carregamento e visualização de arquivos Jack.
@@ -121,6 +140,8 @@ arquivo de referência e do arquivo gerado.
     arquivos `.jack` diretamente contidos em um diretório.
 -   Tradução não interativa de um arquivo `.vm` ou dos arquivos `.vm`
     diretamente contidos em um diretório, gerando Assembly Hack (`.asm`).
+-   Montagem não interativa de um arquivo `.asm` individual para `.hack`
+    por meio de `--assemble`.
 -   Geração de um arquivo `.vm` por classe compilada, com opção de
     especificar o diretório de destino.
 -   Diagnósticos associados às etapas de processamento e código de saída
@@ -132,6 +153,7 @@ Exemplos de uso:
 jack_cli --compile caminho/Programa.jack
 jack_cli --translate caminho/Programa.vm
 jack_cli --translate caminho/do/projeto-vm
+jack_cli --assemble caminho/Programa.asm
 jack_cli --compile caminho/dos/fontes --output caminho/da/saida
 jack_cli compile caminho/Programa.jack -o caminho/da/saida
 jack_cli --help
@@ -145,7 +167,8 @@ Na tradução VM → Assembly, um arquivo individual gera
 `<nome-base>.asm` no mesmo diretório; uma entrada por diretório gera
 `<nome-do-diretório>.asm` dentro do próprio diretório. A coleta é não
 recursiva e a presença de `Sys.vm` no nível superior ativa Bootstrap
-somente na entrada por diretório.
+somente na entrada por diretório. Na montagem Assembly → `.hack`, a CLI
+recebe um único `.asm` e gera `<nome-base>.hack` no mesmo diretório.
 
 ## Arquitetura
 
@@ -153,8 +176,8 @@ O projeto é organizado em três módulos principais:
 
 | Módulo | Responsabilidade |
 |---|---|
-| `core` | Núcleo do compilador. Contém os analisadores, a AST, os componentes Jack → VM e VM → Assembly Hack, os geradores XML e o Comparador XML. |
-| `cli` | Interface de linha de comando. Utiliza o núcleo sem depender do Qt e disponibiliza os fluxos não interativos `--compile` e `--translate`. |
+| `core` | Núcleo do compilador. Contém os analisadores, a AST, os componentes Jack → VM, VM → Assembly Hack e Assembly Hack → `.hack`, os geradores XML e o Comparador XML. |
+| `cli` | Interface de linha de comando. Utiliza o núcleo sem depender do Qt e disponibiliza os fluxos não interativos `--compile`, `--translate` e `--assemble`. |
 | `src` | Aplicação gráfica desenvolvida com Qt Widgets. Utiliza o núcleo compartilhado para análise léxica, análise sintática e visualização/exportação XML. |
 
 Essa organização permite manter as regras de processamento da linguagem
@@ -175,6 +198,8 @@ JackCompiler/
 ├── assets/       # Recursos utilizados pela aplicação
 ├── cli/          # Interface de linha de comando
 ├── core/         # Núcleo independente do compilador
+│   ├── include/jack/assembler/
+│   ├── src/assembler/
 │   ├── include/jack/vmtranslator/
 │   └── src/vmtranslator/
 ├── docs/         # Documentação do projeto
@@ -206,6 +231,7 @@ procedimentos de desenvolvimento sem sobrecarregar este arquivo.
 -   [Manual da interface gráfica (GUI)](docs/usuario/manual-gui.md)
 -   [Manual da interface de linha de comando
     (CLI)](docs/usuario/manual-cli.md)
+-   [Montador Hack pela CLI](docs/assembler-cli.md)
 
 ### Documentação técnica
 
@@ -216,7 +242,7 @@ procedimentos de desenvolvimento sem sobrecarregar este arquivo.
 
 ## Escopo atual e trabalhos futuros
 
-O escopo atualmente implementado contempla duas etapas distintas de
+O escopo atualmente implementado contempla três etapas distintas de
 transformação:
 
 - **Jack → VM:** análise léxica e sintática, construção da AST e geração
@@ -224,11 +250,14 @@ transformação:
   `--compile` da CLI;
 - **VM → Assembly Hack:** tradução de arquivos VM para Assembly Hack por
   meio do fluxo não interativo `--translate`, utilizando os componentes
-  `VMParser`, `AssemblyCodeWriter` e `VMTranslator`.
+  `VMParser`, `AssemblyCodeWriter` e `VMTranslator`;
+- **Assembly Hack → `.hack`:** montagem de um arquivo Assembly Hack
+  individual por meio do fluxo não interativo `--assemble`, utilizando o
+  Assembler Hack integrado ao `jack_core`.
 
 A GUI permanece voltada às análises léxica e sintática, à visualização da
-AST e à geração/exportação de XML. Os fluxos `--compile` e `--translate`
-não estão integrados à interface gráfica.
+AST e à geração/exportação de XML. Os fluxos `--compile`, `--translate` e
+`--assemble` não estão integrados à interface gráfica.
 
 Na regressão Windows W-12 da geração Jack → VM, os seis projetos oficiais
 do Project 11 foram compilados com sucesso: 11 arquivos-fonte Jack foram
@@ -251,8 +280,9 @@ estão registrados em [Testes e validação](docs/tecnico/testes.md) e nos
 relatórios de avaliação preservados em `docs/contexto/handoffs/relatorios/`.
 
 A existência de `SymbolTable` e dos componentes de geração VM não
-comprova, por si só, uma etapa de análise semântica completa. A aprovação
-de incrementos ou de conjuntos específicos de testes também não
+comprova, por si só, uma etapa de análise semântica completa. A tabela de
+símbolos Hack do Assembler é independente da tabela usada na geração
+Jack → VM. A aprovação de incrementos ou de conjuntos específicos de testes também não
 representa certificação exaustiva de todas as construções ou entradas
 possíveis. O projeto mantém uma estrutura modular que permite a ampliação
 gradual de suas funcionalidades e a incorporação de novas etapas do
@@ -302,13 +332,47 @@ licença do projeto e da pugixml. A instalação automatizada permanece
 como trabalho futuro aprovado e não faz parte desta distribuição. Consulte
 [Instalação e requisitos da CLI no Linux](docs/instalacao/instalacao-linux.md).
 
-A Release **CLI 0.55** reúne os pacotes de distribuição das duas
-plataformas: o pacote Windows já publicado na CLI 0.5 e o pacote Linux
-cuja origem técnica e homologação permanecem identificadas como CLI 0.5.
-Assim, CLI 0.55 identifica a publicação agregadora; não representa uma
-nova compilação ou uma nova homologação do binário Linux. A publicação da
-Release e a conferência final de seus assets devem ser confirmadas no
-GitHub.
+A proposta de Release agregadora **CLI 0.55** foi registrada antes da
+conclusão do Assembler. Ela não deve ser confundida com o primeiro release
+oficial do escopo pós-Assembler. A existência, a tag e a publicação de
+qualquer Release CLI 0.55 devem ser confirmadas pelo GitKeeper no GitHub;
+não são presumidas por esta documentação. O pacote Linux CLI 0.5 descrito
+acima é uma distribuição histórica anterior à integração do Assembler e
+não deve ser anunciado como pacote pós-Assembler.
+
+## Estado do Assembler Hack
+
+O Assembler Hack é a etapa Assembly Hack → código de máquina Hack e está
+integrado ao `jack_cli` pelo comando `--assemble`. A implementação foi
+organizada em três incrementos: A (parser e codificação sem resolução de
+símbolos), B (tabela de símbolos e montagem em duas passagens) e C
+(integração à CLI e publicação protegida).
+
+O responsável homologou formalmente os incrementos B e C em 08/12/2026.
+O incremento A foi incorporado como base dos seguintes, mas seu parecer
+independente permanece **INCONCLUSIVO para homologação integral**; não
+há homologação isolada de A. O Testador aprovou tecnicamente o snapshot
+corrigido de B e aprovou o snapshot corrigido de C com observação
+residual. A homologação de C aceitou expressamente `OBS-C-002-TOCTOU`,
+relativa à janela potencial na reserva/abertura do temporário no Publisher
+Windows. Essa observação não foi corrigida nem declarada inexistente.
+
+A validação independente do snapshot corrigido de C registrou build e
+CTest 8/8 no Linux e build e CTest 9/9 no Windows; no Windows, a execução
+foi realizada pelo responsável e sua transcrição foi fornecida ao
+Testador. A GUI Qt e o CPU Emulator oficial não fizeram parte dessas
+avaliações. Também não foi localizada evidência específica de teste dos
+aliases `DM` e `ADM`, e o ZIP corrigido de C não continha todos os
+fixtures `nand2tetris` necessários a `assembler_tests`; esses fixtures
+foram complementados somente na cópia isolada de avaliação Linux.
+
+O Analista recomenda declarar encerrada a frente técnica de desenvolvimento;
+a formalização desse encerramento ainda depende de decisão explícita do
+responsável. A homologação dos incrementos não comprova commit, tag, GitHub
+Release ou publicação de um pacote pós-Assembler. O primeiro release oficial
+é objetivo da próxima etapa, após a aprovação documental, a conferência do
+checkout e a preparação pelo GitKeeper. O estado Git atual não foi verificado
+nesta atualização.
 
 ## Contexto acadêmico
 

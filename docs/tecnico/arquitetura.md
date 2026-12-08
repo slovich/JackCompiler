@@ -4,7 +4,7 @@
 
 Este documento descreve a organização interna do **JackCompiler**, suas principais responsabilidades, os componentes envolvidos no processamento de programas Jack e as relações entre eles.
 
-O projeto implementa análise léxica, análise sintática, construção de uma árvore sintática abstrata (AST), manutenção de uma tabela de símbolos, geração Jack → VM, tradução VM → Assembly Hack, geração de representações XML e comparação estrutural de XML léxico e sintático. A aplicação dispõe de uma interface gráfica, desenvolvida com Qt, e de uma interface de linha de comando.
+O projeto implementa análise léxica, análise sintática, construção de uma árvore sintática abstrata (AST), manutenção de tabelas de símbolos, geração Jack → VM, tradução VM → Assembly Hack, montagem Assembly Hack → código de máquina Hack (`.hack`), geração de representações XML e comparação estrutural de XML léxico e sintático. A aplicação dispõe de uma interface gráfica, desenvolvida com Qt, e de uma interface de linha de comando.
 
 A implementação da SymbolTable e do VMWriter foi submetida a testes comportamentais independentes. O VMCodeGenerator e sua integração com o fluxo não interativo da CLI foram submetidos à validação funcional utilizando os seis programas oficiais do Project 11 do Nand2Tetris. A VMTranslator foi avaliada com os projetos oficiais dos Projects 07 e 08, além dos testes automatizados de parser, tradução, integração CLI e publicação.
 
@@ -16,8 +16,8 @@ Assim, é necessário distinguir a geração de código VM já implementada da a
 
 A arquitetura separa o processamento da linguagem das interfaces utilizadas para acioná-lo:
 
-- **`core`**: contém a implementação compartilhada dos analisadores léxico e sintático, da AST, da tabela de símbolos, dos componentes de geração Jack → VM, do VMTranslator, dos geradores XML e do Comparador XML.
-- **`cli`**: implementa a interface de linha de comando, incluindo o menu interativo, o fluxo não interativo Jack → VM (`--compile`) e o fluxo VM → Assembly Hack (`--translate`).
+- **`core`**: contém a implementação compartilhada dos analisadores léxico e sintático, da AST, das tabelas de símbolos, dos componentes Jack → VM, do VMTranslator, do Assembler Hack, dos geradores XML e do Comparador XML.
+- **`cli`**: implementa a interface de linha de comando, incluindo o menu interativo e os fluxos não interativos Jack → VM (`--compile`), VM → Assembly Hack (`--translate`) e Assembly Hack → `.hack` (`--assemble`).
 - **`src`**: implementa a interface gráfica Qt e utiliza o núcleo compartilhado para análise léxica, análise sintática e operações relacionadas à representação XML.
 - **`tests`**: contém arquivos Jack para testes funcionais e arquivos de testes independentes dos componentes do núcleo.
 
@@ -55,6 +55,7 @@ JackCompiler/
 │   │   ├── lexer/
 │   │   ├── parser/
 │   │   ├── symbol/
+│   │   ├── assembler/
 │   │   ├── vm/
 │   │   ├── vmtranslator/
 │   │   └── xml/
@@ -63,6 +64,7 @@ JackCompiler/
 │       ├── lexer/
 │       ├── parser/
 │       ├── symbol/
+│       ├── assembler/
 │       ├── vm/
 │       ├── vmtranslator/
 │       └── xml/
@@ -92,7 +94,8 @@ O diretório `core` é dividido por responsabilidade:
 | `ast` | Declaração e implementação dos nós da árvore sintática abstrata |
 | `lexer` | Representação dos tokens e análise léxica |
 | `parser` | Resultado da análise sintática e reconhecimento da gramática |
-| `symbol` | Implementação da tabela de símbolos |
+| `symbol` | Tabela de símbolos utilizada no contexto da geração Jack → VM |
+| `assembler` | Parser, codificação das instruções Hack, tabela de símbolos Hack e montagem em duas passagens |
 | `vm` | Implementação do emissor de instruções VM e do gerador Jack → VM |
 | `vmtranslator` | Parser de comandos VM, coordenação da unidade de tradução e emissão de Assembly Hack |
 | `xml` | Geração das representações XML léxica e sintática e comparação estrutural de documentos XML |
@@ -118,11 +121,12 @@ O projeto utiliza CMake para configurar a compilação e exige suporte a **C++17
 | Alvo CMake | Tipo | Responsabilidade |
 |---|---|---|
 | `jack_pugixml` | Biblioteca estática | Disponibilizar pugixml 1.16 como dependência privada do núcleo. |
-| `jack_core` | Biblioteca estática | Reunir os componentes compartilhados do núcleo: lexer, parser, AST, SymbolTable, VMWriter, VMCodeGenerator, VMParser, VMTranslator, AssemblyCodeWriter, geradores XML e Comparador XML. |
-| `jack_cli` | Executável | Disponibilizar a interface de linha de comando, incluindo os fluxos não interativos Jack → VM (`--compile`) e VM → Assembly Hack (`--translate`). |
+| `jack_core` | Biblioteca estática | Reunir os componentes compartilhados do núcleo: lexer, parser, AST, tabelas de símbolos, Assembler Hack, VMWriter, VMCodeGenerator, VMParser, VMTranslator, AssemblyCodeWriter, geradores XML e Comparador XML. |
+| `jack_cli` | Executável | Disponibilizar a interface de linha de comando, incluindo os fluxos não interativos Jack → VM (`--compile`), VM → Assembly Hack (`--translate`) e Assembly Hack → `.hack` (`--assemble`). |
 | `compilador` | Executável | Disponibilizar a interface gráfica Qt. O alvo é criado somente quando `BUILD_GUI` está habilitado. |
 | `comparadorxml_regression_tests` | Executável de teste | Executar os quatro casos automatizados de regressão do Comparador XML; criado somente quando `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON`. |
 | `vmtranslator_tests` e testes associados | Executáveis de teste | Exercitar parser, tradução funcional, integração CLI e publicação; habilitados por `BUILD_VMTRANSLATOR_TESTS=ON`, conforme os alvos e condições da plataforma. |
+| `assembler_tests` e `assembler_cli_integration` | Testes CTest | Exercitar o Assembler e sua integração CLI; habilitados por `BUILD_ASSEMBLER_TESTS=ON`. |
 
 A opção CMake `BUILD_GUI` controla a inclusão da interface gráfica e tem valor padrão `ON`.
 
@@ -134,6 +138,13 @@ A opção `BUILD_VMTRANSLATOR_TESTS` habilita os alvos e testes
 automatizados da VMTranslator. A composição dos testes registrados pode
 variar conforme a disponibilidade de Python e a plataforma; o alvo
 `assemblypublisher_windows_tests` é específico de Windows.
+
+A opção `BUILD_ASSEMBLER_TESTS` habilita `assembler_tests` e
+`assembler_cli_integration`; seu valor padrão é `OFF`. O teste
+`assembler_tests` utiliza fixtures Nand2Tetris em `nand2tetris/`, diretório
+que consta no `.gitignore`; portanto, a execução em clone limpo depende da
+disponibilidade externa desses arquivos. Não presumir que os fixtures
+estejam incluídos em todo snapshot ou pacote.
 
 Quando `BUILD_GUI=OFF`, o CMake não procura os componentes Qt e não cria o alvo `compilador`. O núcleo e a interface CLI continuam disponíveis. Essa separação permite compilar e utilizar a CLI sem instalar Qt.
 
@@ -524,14 +535,13 @@ Esses itens são possibilidades de evolução, não funcionalidades já implemen
 
 ## 14. Publicação de Assembly — AssemblyPublisher
 
-O fluxo VM → Assembly Hack da CLI publica o arquivo final por meio do
-`AssemblyPublisher`. A geração do conteúdo Assembly Hack é responsabilidade
-do `AssemblyCodeWriter`, coordenado pelo `VMTranslator`; o
-`AssemblyPublisher` atua somente na publicação/substituição do arquivo de
-destino. O componente de publicação possui implementações específicas
-para Windows e Linux. As correções das instruções `add`, `and` e `or`
-pertencem ao gerador, não ao publicador; os arquivos de produção do
-`AssemblyPublisher` permaneceram byte a byte idênticos entre v2.2 e v2.3.
+Os fluxos VM → Assembly Hack (`--translate`) e Assembly Hack → `.hack`
+(`--assemble`) utilizam o `AssemblyPublisher` para publicação/substituição
+do arquivo de destino. No fluxo VMTranslator, a geração do conteúdo
+Assembly é responsabilidade do `AssemblyCodeWriter`; no fluxo Assembler,
+o conteúdo binário é produzido pelos componentes do Assembler Hack. O
+Publisher atua na publicação, não na tradução ou montagem. O componente
+possui implementações específicas para Windows e Linux.
 
 ### 14.1. Estratégia Windows
 
@@ -575,12 +585,85 @@ O fluxo executa `fsync()` sobre o arquivo temporário, mas não executa
 garantia documentada de durabilidade da entrada do diretório diante de
 queda de energia.
 
-A validação independente da candidata v2.3 confirmou build e CTest
-Linux 5/5, mas não repetiu toda a matriz dinâmica extensa do
-`AssemblyPublisher` executada em versão anterior. A regressão dinâmica
-Windows/MinGW e o build/CTest Windows independentes permanecem
-pendentes. Esses resultados e suas proveniências estão detalhados em
-`docs/tecnico/testes.md` e nos handoffs do Desenvolvedor e do Testador.
+A avaliação independente do Incremento C do Assembler foi realizada no
+snapshot corrigido: build e CTest 8/8 no Linux; build e CTest 9/9 no
+Windows, com execução Windows realizada pelo responsável e transcrição
+fornecida ao Testador. Os testes específicos do Publisher passaram nos
+cenários executados. Permanece, entretanto, a observação estática
+`OBS-C-002-TOCTOU` no Publisher Windows: não houve estresse concorrente
+capaz de demonstrar ausência absoluta da janela entre reserva/abertura do
+temporário e publicação. O responsável aceitou expressamente essa
+observação na homologação de C; ela não deve ser descrita como corrigida
+ou eliminada. A GUI Qt, CPU Emulator oficial e falhas físicas reais de
+armazenamento não foram avaliados nessa fase.
+
+
+
+## 15. Assembler Hack — montagem Assembly → código de máquina
+
+O Assembler Hack integra o `jack_core` e é acionado pela CLI por meio do
+comando não interativo `--assemble`. Ele não é uma etapa do parser Jack e
+não substitui o VMTranslator: recebe Assembly Hack (`.asm`) e produz código
+de máquina Hack (`.hack`).
+
+### 15.1 Componentes e responsabilidades
+
+Os componentes do Assembler ficam organizados em `core/include/jack/assembler/`
+e `core/src/assembler/`:
+
+- `AssemblerParser`: interpreta linhas e reconhece instruções A, C e L,
+  aplicando as regras de sintaxe e os diagnósticos de origem;
+- `Code`: mantém a codificação das combinações `comp`, `dest` e `jump`;
+- `SymbolTable`: mantém os símbolos predefinidos, labels e variáveis Hack;
+- `Assembler`: coordena a montagem e a emissão das instruções binárias.
+
+A tabela de símbolos Hack é independente da `SymbolTable` utilizada na
+geração Jack → VM. A montagem completa usa duas passagens: a primeira
+registra labels e seus endereços ROM; a segunda resolve símbolos e emite
+as instruções. Variáveis não declaradas como labels ou símbolos
+predefinidos são alocadas automaticamente a partir da RAM 16, dentro dos
+limites definidos na especificação homologada.
+
+### 15.2 Fluxo CLI e publicação
+
+A sintaxe é:
+
+```text
+jack_cli --assemble caminho/Programa.asm
+```
+
+A operação aceita somente um arquivo `.asm`. O arquivo de saída é
+`Programa.hack`, no mesmo diretório da entrada. Não há processamento de
+diretório, lote ou recursividade. O comando é independente dos fluxos
+`--compile` e `--translate` e não altera o menu interativo.
+
+A CLI monta o conteúdo antes de publicar o destino. Como o Assembler pode
+ter emitido conteúdo parcial em seu `ostream` antes de detectar um erro
+tardio, a camada de integração não publica esse conteúdo em caso de falha.
+O Publisher usa o sufixo `.bak.assembler` para o backup relacionado à
+montagem, preservando o sufixo `.bak.vmtranslator` no fluxo `--translate`.
+
+### 15.3 Estado de validação e limites
+
+O responsável homologou B e C em 08/12/2026. O parecer independente de B
+foi **APROVADO** para o snapshot corrigido; o de C foi **APROVADO, COM
+OBSERVAÇÃO RESIDUAL DOCUMENTADA**. A observação `OBS-C-002-TOCTOU` no
+Publisher Windows foi expressamente aceita pelo responsável, mas não foi
+corrigida nem eliminada. O incremento A permanece com parecer
+**INCONCLUSIVO para homologação integral**, sem homologação isolada; sua
+implementação foi incorporada como base dos incrementos posteriores.
+
+Não foram executados CPU Emulator oficial, scripts `.tst`/`.cmp`, falhas
+físicas reais de disco ou estresse TOCTOU suficiente para eliminar a
+incerteza. Não foi localizada evidência específica de teste dos aliases
+`DM` e `ADM`; tampouco foi demonstrada cobertura exaustiva de todas as
+combinações de codificação e de toda a gramática. O ZIP corrigido de C não
+continha todos os fixtures `nand2tetris` usados por `assembler_tests`,
+que foram complementados somente na cópia isolada de avaliação Linux.
+
+A aprovação/homologação está vinculada aos snapshots e escopos registrados
+em `docs/tecnico/testes.md` e nos handoffs dos especialistas. Não constitui
+por si só commit, tag, release ou publicação de pacote.
 
 ---
 

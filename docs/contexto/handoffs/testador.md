@@ -3,7 +3,7 @@
 **Projeto:** JackCompiler\
 **Responsabilidade:** planejamento, execução e registro de testes,
 avaliação de regressões e transferência do estado de validação.\
-**Última atualização:** 29/11/2026\
+**Última atualização:** 07/12/2026\
 **Fase mais recente registrada:** avaliação da VMTranslator Parte 1
 (testes automatizados, publicação PUB-01 a PUB-14 e Project 07),
 regressão funcional de referência do Project 11 no VM Emulator online e
@@ -2137,3 +2137,440 @@ Os valores observados coincidem com os cinco arquivos `.cmp` do pacote Project07
 Relatório independente: `relatorio_avaliacao_independente_assemblypublisher_v2_3_2026-11-29.md` (arquivo disponível no ambiente de revisão; SHA-256 conferido: `a34523e4f862519e86a4b4d68ab0249267f29ae69a8f3eacfc02f8911936203a`). A referência não implica incorporação do relatório ao ZIP documental do Arquiteto.
 
 Nenhum código de produção foi modificado pelo Testador. Nenhuma operação Git foi realizada.
+
+
+---
+
+## 17. Assembler Hack — Incremento A: avaliação independente e avaliação complementar (07/12/2026)
+
+### 17.1 Escopo e critérios de avaliação
+
+O Incremento A foi avaliado como extensão do JackCompiler existente, sem criação de projeto ou repositório separado. Seu escopo é o parser e a codificação de instruções Hack A/C/L **sem resolução de símbolos**.
+
+A especificação de desenvolvimento recebida distingue:
+- Incremento A: parsing e codificação das instruções A, C e reconhecimento de labels sem resolução;
+- Incremento B: tabela de símbolos, símbolos predefinidos, resolução de labels e variáveis em duas passagens.
+
+Para A, foram considerados:
+- A-instructions no intervalo 0–32767;
+- codificação C no formato `111accccccdddjjj`;
+- tabelas de `comp`, `dest` e `jump`, incluindo aliases `DM` e `ADM` quando especificados;
+- labels reconhecidos sem emissão de instrução;
+- preservação da semântica de instruções e compatibilidade com o Assembler oficial;
+- limites de responsabilidade: a opção CLI `--assemble` e a resolução de símbolos não pertencem ao Incremento A.
+
+### 17.2 Artefatos recebidos e integridade
+
+Artefatos principais:
+- `testes(1).zip` — SHA-256 `9db51dca14a0bd02cd14172b792fcbf55649caf6f83a9acb0bc90fe91307f219`.
+- `JackCompiler_IncrementoA_Assembler_sem_simbolos(1).zip` — SHA-256 `d0ea2d6ba2fea26d77b21f99de637187627e865efb517b52bfe869de9db162ad`.
+- `ESPECIFICAÇÃO DE DESENVOLVIMENTO — ASSEMBLER HACK(1).txt` — SHA-256 `579c243e965e1bab1f87226f50ab78a0548ffc32c4d80b5dae791ae049ef8a0e`.
+- `src(1).zip` — SHA-256 `20378af73fc8b3925c848b6311657f853781cbcf276307cd75497ca283bad986`.
+
+Os ZIPs foram verificados como íntegros. O pacote A continha os arquivos de parser, codificação, assembler, testes, CMake e README do incremento.
+
+### 17.3 Avaliação inicial com snapshot incompleto
+
+Na primeira avaliação, seis arquivos de produção/CMake do Incremento A foram comparados byte a byte com `src(1).zip` e coincidiram. O arquivo `tests/assembler_tests.cpp` era novo.
+
+O snapshot `src(1).zip` não continha dependências e arquivos de teste necessários à configuração completa do projeto, incluindo `pugixml.cpp` e testes/regressões preexistentes. Por isso:
+- build completo CMake: **BLOCKED** por insuficiência do snapshot de base, não por defeito confirmado do Assembler;
+- build mínimo isolado do Assembler com GCC 14.2: **PASS**;
+- `assembler_tests`: **PASS**;
+- observação: uma falha de montagem após instruções válidas deixava bytes já escritos no `ostream`. Isso não foi classificado como defeito de publicação de arquivo no Incremento A, pois a camada de arquivo/CLI não fazia parte do escopo avaliado.
+
+O parecer inicial permaneceu **INCONCLUSIVO** para homologação integral, por ausência de base completa, comparação oficial dos programas maiores e execução Windows/CPU Emulator.
+
+### 17.4 Avaliação complementar com `projeto_completo.zip`
+
+O responsável forneceu `projeto_completo.zip` como nova base para completar a avaliação.
+
+- SHA-256: `cbf4e532dd25816e32b8a46566ecd857e7c323baa0a77a06d88072d54d67f18b`.
+- 687 entradas; ZIP íntegro.
+- A base continha os arquivos/dependências ausentes no snapshot anterior, incluindo `pugixml.cpp`, testes do Comparador XML, VMTranslator e AssemblyPublisher.
+- A avaliação complementar foi realizada em cópia temporária isolada. Os pacotes originais e a base recebida foram preservados.
+
+Ambiente independente:
+- Debian GNU/Linux 13, x86_64;
+- GCC 14.2.0;
+- CMake 3.31.6.
+
+Resultados:
+- configuração CMake completa: **PASS**;
+- build completo: **PASS**, incluindo `jack_core`, `jack_cli`, `assembler_tests` e alvos de regressão existentes;
+- CTest: **6/6 PASS**:
+  - `comparadorxml_regression_tests`;
+  - `vmtranslator_tests`;
+  - `vmtranslator_functional_tests`;
+  - `vmtranslator_cli_integration`;
+  - `assemblypublisher_tests`;
+  - `assembler_tests`.
+
+### 17.5 Comparação com o Assembler oficial
+
+O Testador montou os programas com a implementação avaliada e comparou os arquivos `.hack` resultantes com os produzidos pelo Assembler oficial Nand2Tetris.
+
+| Programa | Instruções | Comparação |
+|---|---:|---|
+| Add.asm | 6 | **PASS** — arquivos idênticos |
+| MaxL.asm | 16 | **PASS** — arquivos idênticos |
+| RectL.asm | 25 | **PASS** — arquivos idênticos |
+| PongL.asm | 27.483 | **PASS** — arquivos idênticos |
+
+Resultado: **4/4 programas idênticos** ao Assembler oficial.
+
+### 17.6 Observação sobre saída parcial em fluxo
+
+Foi repetido o cenário com entrada válida seguida de instrução inválida (`@1`, `D=A`, `D=INVALID`).
+
+Resultado observado:
+- `success=false`;
+- erro localizado na linha 3;
+- as duas instruções válidas anteriores já haviam sido escritas no `ostream`.
+
+Classificação: **PASS WITH OBSERVATION / limitação de contrato da camada de fluxo**. O Assembler A trabalha com `ostream` e, ao encontrar erro tardio, não desfaz bytes previamente emitidos. Não foi demonstrada publicação parcial de arquivo pelo Incremento A, pois a camada de CLI/arquivo não integra seu escopo. A camada de integração futura deverá garantir que um `.hack` de destino não seja publicado parcialmente quando a montagem falhar, conforme o requisito de publicação segura registrado na especificação.
+
+### 17.7 Limitações e itens não executados
+
+- Windows/MinGW independente pelo Testador: **NOT EXECUTED**.
+- CPU Emulator oficial: **NOT EXECUTED**.
+- A opção CLI `--assemble`: fora do escopo do Incremento A; não avaliada nem considerada implementada.
+- A resolução de símbolos, labels e variáveis: pertence ao Incremento B; não avaliada nesta etapa.
+- A observação de escrita parcial no `ostream` não equivale a defeito confirmado de publicação de arquivo.
+- Não houve alteração de código de produção pelo Testador.
+- Nenhuma operação Git foi realizada.
+
+### 17.8 Parecer do Testador sobre o Incremento A
+
+**INCONCLUSIVO para homologação integral**, com evidências técnicas favoráveis no escopo efetivamente executado.
+
+Fundamentos favoráveis:
+- build completo e regressão CTest 6/6 PASS na base completa;
+- testes específicos do Assembler aprovados;
+- quatro programas comparados byte a byte com o Assembler oficial, incluindo PongL com 27.483 instruções;
+- nenhuma divergência de codificação identificada nos casos examinados.
+
+Ressalvas:
+- Windows/MinGW e CPU Emulator oficial não foram executados independentemente;
+- a montagem em `ostream` pode deixar saída anterior ao erro, exigindo proteção transacional na futura camada de publicação.
+
+O parecer INCONCLUSIVO não significa reprovação do Incremento A nem impede, por si só, o início do Incremento B. O responsável pelo projeto decidiu que o desenvolvimento de B pode prosseguir, sem converter essa decisão em homologação integral de A.
+
+### 17.9 Estado de entrada para o Incremento B — orientação ao próximo Testador
+
+O responsável autorizou o início do desenvolvimento do Incremento B no **JackCompiler existente**. Não criar diretório de projeto ou repositório Git separado para o Assembler.
+
+Escopo esperado de B, sujeito à formalização e confirmação da especificação antes da avaliação:
+- tabela de símbolos;
+- símbolos predefinidos Hack (`SP`, `LCL`, `ARG`, `THIS`, `THAT`, `R0`–`R15`, `SCREEN`, `KBD`);
+- registro e resolução de labels, inclusive referências antecipadas;
+- alocação sequencial de variáveis a partir do endereço 16;
+- duas passagens: coleta de labels e resolução/emissão;
+- preservação da codificação e dos comportamentos validados em A.
+
+Pontos que **não devem ser presumidos**:
+- `--assemble` foi discutida como proposta operacional, mas não há confirmação documental de aprovação definitiva da interface CLI. Deve ser formalizada antes de ser tratada como requisito aprovado.
+- Não presumir APIs, classes, arquivos, estratégia de integração ou comportamento que não estejam na especificação aprovada e no código vigente.
+- Não presumir que os testes de A dispensam regressão após a implementação de B.
+
+Antes de iniciar a avaliação de B, o Testador deverá:
+1. obter a especificação de B formalizada/aprovada e o handoff atualizado do Desenvolvedor;
+2. confirmar o snapshot completo de base e sua proveniência/hash;
+3. inspecionar a implementação atual do Incremento A, os targets CMake e a suíte de testes no snapshot recebido;
+4. estabelecer uma linha de base de regressão de A e do restante do JackCompiler;
+5. avaliar separadamente testes unitários de símbolos, integração de duas passagens, referências forward, variáveis, limites/erros e regressões;
+6. comparar programas `.hack` com o Assembler oficial e executar os testes funcionais no emulador especificado;
+7. verificar que erros de montagem não publiquem arquivos `.hack` parciais;
+8. preservar `--compile` e `--translate`, sem presumir que a nova CLI ou sua integração já estejam implementadas.
+
+**Estado atual do Testador:** Incremento A avaliado com parecer INCONCLUSIVO para homologação integral; avaliação complementar Linux e comparação com Assembler oficial favoráveis. Incremento B autorizado para início pelo responsável, mas **ainda não avaliado**. Nenhuma operação Git foi realizada.
+---
+
+## 18. Reavaliação independente do Incremento B após correção de DEF-B-001 — 08/12/2026
+
+### 18.1 Solicitação e limites do Testador
+
+Em 08/12/2026 foi recebida solicitação formal para reavaliar a correção do achado **DEF-B-001** e executar regressão independente do Incremento B. A avaliação foi conduzida exclusivamente como Testador: inspeção e execução de testes em cópia isolada, registro de evidências e emissão de parecer. Não foram corrigidos arquivos do pacote, alterado código de produção, executadas operações Git ou implementada a opção CLI `--assemble`. O Incremento C não foi iniciado.
+
+A avaliação abrangeu: correção do tratamento de whitespace em operandos A e labels; casos representativos da gramática P-01; resolução de labels; símbolos predefinidos; alocação de variáveis; codificação A/C; build e regressão Linux; comparações com materiais Nand2Tetris disponíveis; e comparação dos resultados com a primeira avaliação.
+
+### 18.2 Artefatos recebidos e integridade
+
+| Artefato | SHA-256 | Verificação |
+|---|---|---|
+| Snapshot corrigido `JackCompiler_IncrementoB_DEF-B-001_correcao_snapshot(1).zip` | `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d` | ZIP íntegro; 689 entradas |
+| Patch `JackCompiler_IncrementoB_DEF-B-001_correcao(2).patch` | `17a438530281eccc40345203d9b59d17d329128890e4260edc1af25964b64200` | Hash confere |
+| Relatório do Desenvolvedor `RELATORIO_DESENVOLVEDOR_CORRECAO_DEF-B-001(1).md` | `c084e7df04407023e9992d1f2b03ab9c6901990a20ae4e806c291f7868e13d3b` | Hash confere |
+
+A avaliação foi realizada em extração isolada em `/mnt/data/jack_b_fix_eval`. Os arquivos do snapshot não foram alterados. O harness independente foi compilado e executado fora do snapshot, contra `libjack_core.a`; os arquivos auxiliares e saídas de teste também permaneceram fora do pacote avaliado.
+
+### 18.3 Ambiente e build
+
+- Debian GNU/Linux 13 x86_64.
+- GCC 14.2.0.
+- CMake 3.31.6.
+- Configuração com `BUILD_GUI=OFF`, `BUILD_ASSEMBLER_TESTS=ON`, `BUILD_XML_COMPARATOR_REGRESSION_TESTS=ON` e `BUILD_VMTRANSLATOR_TESTS=ON`.
+- Configuração CMake: **PASS** (exit 0).
+- Build completo: **PASS** (exit 0), incluindo `jack_core`, `jack_cli` e executáveis de teste.
+- CTest: **6/6 PASS**:
+  1. `comparadorxml_regression_tests`;
+  2. `vmtranslator_tests`;
+  3. `vmtranslator_functional_tests`;
+  4. `vmtranslator_cli_integration`;
+  5. `assemblypublisher_tests`;
+  6. `assembler_tests`.
+
+### 18.4 DEF-B-001 — confirmação independente da correção
+
+**Resultado: PASS — DEF-B-001 não foi reproduzido no snapshot corrigido.**
+
+Foram rejeitadas, com `success=false` e sem emissão de saída Hack, as entradas `@FOO BAR`, `@FOO<TAB>BAR`, `(FOO BAR)` e `(FOO<TAB>BAR)`, inclusive variantes com comentário final. Portanto, não houve concatenação silenciosa para `FOOBAR`.
+
+Foram aceitos os casos de whitespace externo `@ FOO` e `( FOO )`, bem como whitespace estrutural em `MD = M + 1; JGT`. LF e CRLF apresentaram comportamento consistente. Em teste multilinha, o diagnóstico apontou a linha física 3. A classificação observada foi `InvalidAInstruction` para operandos A e `InvalidLabel` para labels.
+
+### 18.5 Gramática P-01, labels e símbolos
+
+**Resultados: PASS nos casos exercitados; não representa prova exaustiva da gramática.**
+
+- Inícios com letras ASCII, `_`, `.`, `$` e `:` aceitos; dígitos em posições posteriores aceitos.
+- Símbolo iniciado por dígito, hífen e caractere não ASCII rejeitados.
+- Espaço/tab internos rejeitados; whitespace externo permitido nos exemplos especificados.
+- Sensibilidade a maiúsculas/minúsculas confirmada (`Foo` e `foo` distintos).
+- Referências a labels anteriores e posteriores resolvidas; endereço ROM consistente.
+- Label duplicado e colisão com símbolo predefinido (`R0`) rejeitados.
+
+### 18.6 Símbolos predefinidos e variáveis
+
+**Resultado: PASS nos casos exercitados.**
+
+Foram verificados os 23 símbolos predefinidos: `SP`, `LCL`, `ARG`, `THIS`, `THAT`, `R0`–`R15`, `SCREEN` e `KBD`, com os endereços Hack esperados (`SP`=0, `LCL`=1, `ARG`=2, `THIS`=3, `THAT`=4, `R0`–`R15`=0–15, `SCREEN`=16384 e `KBD`=24576).
+
+A primeira variável foi alocada em RAM 16; a ordem de alocação seguiu a primeira ocorrência e referências repetidas reutilizaram o endereço. Foram alocadas 16.368 variáveis distintas nos endereços 16–16383; a seguinte foi rejeitada por esgotamento. `@32767` foi aceito, enquanto `@32768` e `@-1` foram rejeitados.
+
+### 18.7 Codificação A/C
+
+**Resultado: PASS nos casos exercitados.**
+
+`@32767` produziu `0111111111111111`. Foram aceitas A-instructions simbólicas e C-instructions `D=M`, `MD=M+1;JGT` e `0;JMP`. `D=;JGT` foi rejeitada. Whitespace estrutural na C-instruction foi aceito. A bateria não cobre exaustivamente todas as combinações de destino, computação e salto.
+
+### 18.8 Comparação com materiais oficiais Nand2Tetris
+
+O conteúdo dos dez arquivos utilizados foi comparado byte a byte com os arquivos preservados na primeira rodada; todos eram idênticos aos materiais anteriormente utilizados.
+
+| Comparação | Instruções | Resultado |
+|---|---:|---|
+| `Add.asm` vs. `Add.hack` | 6 | **PASS** — binários idênticos |
+| `Max.asm` vs. `Max.hack` | 16 | **PASS** — binários idênticos |
+| `Rect.asm` vs. `Rect.hack` | 25 | **PASS** — binários idênticos |
+| `MaxL.asm` vs. saída de `Max.asm` | 16 | **PASS** — saídas idênticas |
+| `RectL.asm` vs. saída de `Rect.asm` | 25 | **PASS** — saídas idênticas |
+| `Pong.asm` vs. saída de `PongL.asm` | 27.483 | **PASS** — saídas idênticas |
+
+O pacote não continha `Pong.hack`; não se declara, portanto, comparação de Pong com referência `.hack` oficial.
+
+### 18.9 Comparação com a primeira avaliação
+
+Na primeira avaliação do Incremento B, DEF-B-001 foi reproduzido: `@FOO BAR` e `(FOO BAR)` eram aceitos após remoção dos espaços internos. No snapshot corrigido, esses casos e as variantes com tab/comentário foram rejeitados sem emissão Hack. Os espaços externos e estruturais requeridos continuaram aceitos. CTest permaneceu em 6/6 PASS e os resultados binários comparados foram preservados.
+
+A primeira avaliação do snapshot original teve parecer **REPROVADO**, restrito àquele snapshot e em razão de DEF-B-001. A reavaliação não apaga nem altera esse registro histórico; demonstra que o achado não foi reproduzido no novo snapshot corrigido.
+
+### 18.10 Limitações e itens não executados
+
+- Windows/MinGW independente pelo Testador: **NOT EXECUTED** nesta reavaliação.
+- CPU Emulator oficial: **NOT EXECUTED** nesta reavaliação.
+- Cobertura exaustiva de todas as combinações de gramática P-01 e campos C: **NOT EXECUTED**.
+- CLI `--assemble`: fora do escopo desta avaliação; não implementada nem avaliada.
+- Incremento C: não iniciado.
+- Resultados Windows reportados pelo Desenvolvedor não foram tratados como validação independente do Testador.
+
+### 18.11 Parecer técnico atualizado do Testador
+
+<badge>APROVADO</badge> **Incremento B — snapshot corrigido de SHA-256 `378a7215ec55ad3e6653804f438a3f32dd9237561d02e9da03e3f9839f92d33d`, exclusivamente no escopo e nas condições documentadas.**
+
+Fundamentos: DEF-B-001 não reproduzido; testes representativos de P-01, labels, símbolos predefinidos, variáveis, limites e codificação satisfatórios; configuração/build Linux aprovados; CTest 6/6 PASS; comparações binárias disponíveis preservadas; nenhum achado impeditivo identificado nos testes executados.
+
+A aprovação é um **parecer técnico independente**, não equivale à homologação administrativa/formal do incremento. A homologação continua dependendo de decisão explícita do responsável pelo projeto. As limitações e os itens NOT EXECUTED permanecem registrados.
+
+### 18.12 Entregáveis da reavaliação
+
+- Relatório independente: `relatorio_independente_reavaliacao_incremento_B_2026-12-08.md` — SHA-256 `91587366d925be493bfa76e704d1c465512271418a68328c1fef363d31b87d1c`.
+- Pacote de evidências: `evidencias_reavaliacao_incremento_B_2026-12-08.zip` — SHA-256 `63b3fa33165694ee407636c0ec3b82a85d7ac9437d6040ccec1728080320211a`.
+
+### 18.13 Estado atual do Testador e condições para a próxima etapa
+
+- Incremento A: parecer anterior **INCONCLUSIVO para homologação integral**, com resultados Linux favoráveis e limitações já documentadas nas seções anteriores deste handoff.
+- Incremento B: primeira avaliação do snapshot original **REPROVADO** por DEF-B-001; reavaliação do snapshot corrigido **APROVADO tecnicamente**, conforme esta seção.
+- Homologação formal de B: **PENDENTE de decisão do responsável**.
+- `--assemble`: não presumir como requisito aprovado/implementado fora de especificação formal e autorização próprias.
+- Incremento C: não iniciar sem autorização e documentação formal.
+- O Testador permanece sem autorização para corrigir o produto, alterar testes de produção, realizar operações Git ou promover versões.
+
+Em nova rodada, exigir identificação e hash do novo snapshot, trabalhar em cópia isolada, preservar os pacotes recebidos, executar somente o escopo autorizado e separar evidência independente de declarações do Desenvolvedor.
+
+
+---
+
+## 19. Avaliação independente consolidada do Incremento C — 08/12/2026
+
+### 19.1 Escopo e papel do Testador
+
+Em 08/12/2026 foi concluída a avaliação independente do Incremento C, incluindo a reavaliação de correções posteriores entregues pelo Desenvolvedor. O trabalho permaneceu restrito ao papel de Testador: identificação e integridade dos pacotes, inspeção estática pertinente, build, execução de testes automatizados e funcionais, comparação de regressões e emissão de parecer.
+
+Não foram alterados arquivos de produção, realizadas correções no produto, executadas operações Git, criadas tags/releases ou declarada homologação formal. Os testes e artefatos auxiliares foram mantidos em cópias isoladas. A decisão de homologação permanece com o responsável pelo projeto.
+
+### 19.2 Identificação dos artefatos avaliados
+
+**Entrega original do Incremento C**
+
+| Artefato | SHA-256 |
+|---|---|
+| `JackCompiler_IncrementoC_snapshot(1).zip` | `0257267b99692cb66dbac4d9a0f5b9587037566412ad8348b2a9094bcf2b6d05` |
+| `JackCompiler_IncrementoC(2).patch` | `a86d4b9b9f43099f3ec020a160b1dfd969a559d7935ab14ccf0d0672b533b5cb` |
+| `RELATORIO_DESENVOLVEDOR_INCREMENTO_C(1).md` | `bb1acb903b1e73483849cb01f73f8122c6187238fd9f28e5f6d30e149ec3bc38` |
+
+**Entrega de correções OBS-C-001 e compatibilidade Unicode**
+
+| Artefato | SHA-256 |
+|---|---|
+| `JackCompiler_IncrementoC_correcoes_OBS-C-001_OBS-C-002_snapshot(1).zip` | `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad` |
+| `JackCompiler_IncrementoC_correcoes_OBS-C-001_OBS-C-002(2).patch` | `391cafe7f6fe18d4d4f79c8f3a1fa26522e0f51b4e6a17a00f9455a0a310fbed` |
+| `RELATORIO_DESENVOLVEDOR_CORRECOES_INCREMENTO_C(1).md` | `a16d2c69fb0771797c56badf41f6830d02d9ae9029a359028d9744ae2a9490c2` |
+
+Os hashes acima foram recalculados sobre os arquivos recebidos nesta conversa. A avaliação final das correções está vinculada ao snapshot corrigido de SHA-256 `f7fbfbeb...`, não apenas ao patch ou ao relatório do Desenvolvedor.
+
+### 19.3 Avaliação independente Linux — entrega original
+
+Ambiente: Debian GNU/Linux 13 x86-64, GCC 14.2.0, CMake 3.31.6.
+
+- Configuração CMake: **PASS**.
+- Build completo: **PASS**.
+- CTest: **7/7 PASS**.
+- Harness independente de caixa-preta: **43/43 PASS**.
+- Comparações com referências disponíveis: `Add.asm`, `MaxL.asm` e `RectL.asm` produziram resultados idênticos às respectivas referências `.hack` após normalização de newline.
+- `PongL.asm`: 27.483 instruções Hack de 16 bits; não havia `Pong.hack` de referência no pacote.
+- Regressões de `--compile`, `--translate` e menu: PASS nos cenários executados.
+- Falhas de montagem/leitura/publicação testadas preservaram o destino anterior nos cenários documentados.
+
+Parecer inicial: **APROVADO COM RESSALVAS**, pois Windows ainda não havia sido validado independentemente e havia observações sobre validação de argumentos de ajuda e estratégia de temporário Windows.
+
+### 19.4 Avaliação independente Windows — entrega original
+
+Ambiente informado e demonstrado na saída de execução fornecida pelo usuário:
+
+- Windows 11 Pro x64, build 26100.
+- PowerShell 7.7.0.
+- MinGW-w64 GCC/G++ 13.1.0.
+- CMake 3.30.5.
+
+Na cópia isolada da entrega original:
+
+- Configuração e build: **PASS**.
+- CTest: **8/8 PASS**, incluindo `assemblypublisher_windows_tests`.
+- Testes PUB-10/PUB-11 específicos do Publisher Windows: **PASS**, conforme execução relatada na rodada.
+- `--assemble` com caminho Unicode e espaços, codificação de saída, preservação da entrada, substituição de destino, falha de montagem e limpeza: PASS nos cenários executados.
+- `--translate`: PASS.
+- `--compile` em caminho ASCII: PASS.
+- `--compile` em caminho Unicode: FAIL, com `std::filesystem::filesystem_error` / `Cannot convert character sequence: Illegal byte sequence`, código 3.
+
+A falha Unicode também foi reproduzida no snapshot B corrigido, compilado no mesmo ambiente, e portanto foi classificada como comportamento preexistente, não como regressão introduzida pelo Incremento C original. A entrega corrigida posterior foi submetida a nova avaliação específica.
+
+### 19.5 Reavaliação Linux — snapshot com correções
+
+O snapshot corrigido contém o novo teste `cli_arguments_unicode_integration`. Na primeira execução CTest, três referências/fixtures externas de `nand2tetris` não estavam presentes no ZIP, causando falha do teste `assembler_tests` por ausência dos arquivos de fixture. Para não modificar o pacote recebido, os fixtures correspondentes do snapshot original C foram copiados somente para a cópia isolada de avaliação. Com esse complemento de ambiente, a suíte foi executada novamente:
+
+- Configuração e build: **PASS**.
+- CTest: **8/8 PASS**.
+- `cli_arguments_unicode_integration`: **PASS**.
+- `--help`: PASS.
+- `--help extra`: código 2 e diagnóstico de uso esperado: PASS.
+- `--compile` com diretórios/arquivo de entrada e saída contendo caracteres acentuados: PASS.
+- Conteúdo Jack com literal `ação çãõ`: caracteres preservados na saída VM: PASS.
+- Regressão `--translate`: PASS.
+- Regressão `--assemble`: PASS.
+
+**Ressalva de empacotamento:** a ausência de fixtures `nand2tetris` no snapshot corrigido foi contornada apenas na cópia de teste. Não se declara que o ZIP corrigido, isoladamente, contenha todos os fixtures necessários para executar `assembler_tests` sem dependências externas.
+
+### 19.6 Reavaliação Windows — snapshot com correções
+
+A execução foi realizada pelo usuário no ambiente Windows/MinGW identificado na seção 19.4, utilizando o script de avaliação independente. A saída integral do terminal foi fornecida nesta conversa; os arquivos de log permaneceram no computador do usuário e não foram anexados como arquivos brutos nesta sessão.
+
+Resultados observados na saída:
+
+- Configuração CMake: **PASS**, exit code 0.
+- Build completo: **PASS**, exit code 0.
+- CTest: **9/9 PASS**, incluindo:
+  1. `comparadorxml_regression_tests`;
+  2. `vmtranslator_tests`;
+  3. `vmtranslator_functional_tests`;
+  4. `vmtranslator_cli_integration`;
+  5. `cli_arguments_unicode_integration`;
+  6. `assemblypublisher_tests`;
+  7. `assemblypublisher_windows_tests`;
+  8. `assembler_cli_integration`;
+  9. `assembler_tests`.
+- Verificações manuais registradas:
+  - `--help`: PASS, exit 0;
+  - `--help extra`: PASS, exit 2;
+  - `--compile` com caminho Unicode na entrada e saída: PASS, exit 0;
+  - preservação dos caracteres `ação çãõ` na geração VM: PASS;
+  - regressão `--translate`: PASS;
+  - regressão `--assemble`: PASS.
+- Resultado final do script: `RESULT=PASS`.
+
+Os logs locais informados pelo script ficaram em `JackCompiler_IncrementoC_Correcoes_Windows\logs`, com resumo em `logs\avaliacao_windows.log`. Como esses logs não foram enviados como anexos, a evidência Windows disponível para este handoff é a transcrição de console fornecida pelo usuário, e não uma inspeção direta dos arquivos de log.
+
+### 19.7 Correções avaliadas e nomenclatura dos achados
+
+**Correção da validação de `--help` — PASS.** A ajuda isolada continua válida e `--help extra` passou a retornar código de uso 2, conforme esperado.
+
+**Compatibilidade Unicode de `--compile` no Windows — PASS.** O cenário que falhava no snapshot original passou na versão corrigida, tanto no teste automatizado quanto na verificação manual com diretórios, nome de arquivo e conteúdo acentuados.
+
+**Colisão de identificador documental:** o relatório independente original utilizou `OBS-C-002` para a observação estática sobre a janela TOCTOU do temporário no Publisher Windows. O relatório posterior do Desenvolvedor reutilizou `OBS-C-002` para a correção de caminhos Unicode no `--compile`. Para evitar tratar itens diferentes como se fossem o mesmo achado, este handoff os distingue por descrição:
+- `OBS-C-001 — argumentos excedentes em --help`: corrigido e validado, **PASS**.
+- `OBS-C-002-UNICODE — caminhos Unicode em --compile no Windows`: corrigido e validado, **PASS**.
+- `OBS-C-002-TOCTOU — reserva e abertura do temporário no Publisher Windows`: observação estática da avaliação original. O patch de correção Unicode não alterou o Publisher. Os testes Windows do Publisher passaram, mas não foi executado um teste de estresse que demonstre a impossibilidade de troca do temporário por processo concorrente em todas as janelas de execução. Assim, não se declara que a observação estática foi eliminada; permanece como risco residual para avaliação técnica do responsável/Desenvolvedor.
+
+### 19.8 Limitações e itens não executados
+
+- GUI Qt: não avaliada; builds foram configurados com `BUILD_GUI=OFF`.
+- CPU Emulator oficial e execução dos arquivos `.tst`/`.cmp`: **NOT EXECUTED**.
+- Comparação com `Pong.hack` oficial: **NOT EXECUTED**, pois a referência não estava disponível no pacote.
+- Falhas físicas reais de disco/flush/fsync/close: **NOT EXECUTED**.
+- Estresse concorrente específico para comprovar ausência absoluta da janela TOCTOU do temporário Windows: **NOT EXECUTED**.
+- Logs brutos da execução Windows corrigida: não anexados nesta sessão; a transcrição de terminal foi fornecida pelo usuário.
+- Fixtures Nand2Tetris ausentes no ZIP corrigido: complementados somente na cópia isolada de avaliação Linux, conforme seção 19.5.
+
+### 19.9 Parecer técnico consolidado do Testador
+
+**PARECER TÉCNICO: APROVADO, COM OBSERVAÇÃO RESIDUAL DOCUMENTADA.**
+
+A entrega corrigida do Incremento C foi submetida a build e regressão independentes em Linux e Windows. Os resultados foram:
+
+| Plataforma / versão | Build | CTest | Verificações adicionais |
+|---|---|---:|---|
+| Linux — snapshot original | PASS | 7/7 PASS | 43/43 caixa-preta PASS |
+| Windows — snapshot original | PASS | 8/8 PASS | cenários CLI e Publisher Windows PASS; `--compile` Unicode identificou a falha corrigida posteriormente |
+| Linux — snapshot corrigido | PASS | 8/8 PASS | ajuda, Unicode, `--compile`, `--translate` e `--assemble` PASS |
+| Windows — snapshot corrigido | PASS | 9/9 PASS | ajuda, caminhos/conteúdo Unicode, `--compile`, `--translate` e `--assemble` PASS |
+
+O parecer favorável está vinculado ao snapshot corrigido SHA-256 `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad` e ao escopo efetivamente executado. As correções de ajuda e Unicode foram aprovadas. Permanece registrada a observação estática TOCTOU do Publisher Windows, sem reprodução funcional nos testes executados e sem correção identificada no patch de Unicode.
+
+Este parecer é **técnico e independente**. Não constitui homologação formal, autorização de release, aprovação de commit/tag ou encerramento administrativo do Incremento C. Essas decisões cabem exclusivamente ao responsável pelo projeto.
+
+### 19.10 Entregáveis do Testador
+
+- Handoff atualizado: `handoff_testador_jackcompiler_atualizado_2026-12-08_incremento_C.md`.
+- Relatório consolidado: `relatorio_independente_incremento_C_consolidado_2026-12-08.md`.
+- Relatório independente da avaliação Linux original, preservado: `relatorio_independente_incremento_C_2026-12-08.md`.
+- Evidências Linux da avaliação original, preservadas: `evidencias_independentes_incremento_C_2026-12-08.zip`.
+- Logs Windows: permanecem no ambiente do usuário, no diretório descrito na seção 19.6; não foram incorporados ao pacote local do Testador.
+
+### 19.11 Estado atual do Testador
+
+- Incremento A: parecer **INCONCLUSIVO para homologação integral**, com limitações históricas registradas.
+- Incremento B: snapshot original **REPROVADO** por DEF-B-001; snapshot corrigido **APROVADO tecnicamente**, conforme seção 18.
+- Incremento C: snapshot corrigido **APROVADO tecnicamente, com observação residual TOCTOU documentada**, conforme esta seção.
+- Homologação formal de B e C: **PENDENTE de decisão explícita do responsável**.
+- O Testador não realizou operações Git, não alterou código de produção e não promoveu versões.
+
+Em nova rodada, exigir identificação/hash do pacote exato, preservar os artefatos recebidos, trabalhar em cópia isolada, registrar os comandos e saídas efetivamente executados e distinguir evidência do Desenvolvedor, transcrição fornecida pelo usuário e execução diretamente observada pelo Testador.

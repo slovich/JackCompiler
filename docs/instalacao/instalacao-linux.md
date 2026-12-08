@@ -8,7 +8,11 @@ interface de linha de comando (CLI) do JackCompiler 0.5 para Linux
 AMD64/x86-64.
 
 A distribuição compactada foi preparada e homologada no escopo descrito
-neste documento. Isso não significa que exista um instalador automatizado:
+neste documento. Ela tem origem na CLI 0.5 e antecede a integração do
+Assembler Hack (`--assemble`) concluída posteriormente; portanto, este
+pacote histórico não deve ser apresentado como a distribuição pós-Assembler
+nem como o primeiro release oficial do escopo atual. Isso não significa que
+exista um instalador automatizado:
 a implementação do `Makefile`, do script `makeinstall` e dos procedimentos
 de instalação/remoção permanece como trabalho futuro aprovado.
 

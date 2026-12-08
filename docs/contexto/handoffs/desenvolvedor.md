@@ -1,6 +1,6 @@
 # Handoff do Desenvolvedor — JackCompiler
 
-**Data de atualização:** 08/12/2026  
+**Data de atualização:** 08/12/2026 (inclui preparação da distribuição Linux)  
 **Projeto:** JackCompiler  
 **Repositório:** https://github.com/slovich/JackCompiler  
 **Checkout local relatado:** `E:\Projetos\Compiladores\compilador`  
@@ -310,6 +310,203 @@ Documentos/artefatos relevantes mencionados no histórico:
 - snapshot C homologado: SHA-256 `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`.
 
 Os nomes acima identificam artefatos relatados no histórico. Não presumir que estejam presentes no checkout atual ou em um diretório local específico sem verificar.
+
+
+---
+
+## 8. Preparação e validação da distribuição Linux — 08/12/2026
+
+### 8.1 Ambiente reaproveitado
+
+A preparação da distribuição Linux foi realizada no ambiente de release anteriormente utilizado:
+
+- Ubuntu Server 24.04.5 LTS, x86-64;
+- GCC/G++ 13.3.0;
+- CMake 3.28.3;
+- GNU tar 1.35;
+- usuário/host de acesso relatado: `slovich@192.168.2.7`;
+- checkout: `/home/slovich/JackCompiler-0.5`.
+
+O checkout Linux foi atualizado a partir de `origin/main`. O commit remoto confirmado após a atualização foi:
+
+`3e69cd25045feff4ab4c7e582b23590d67f6bf0b`
+
+A atualização exigiu preservar os arquivos `LICENSE` e `LICENSE.pt-BR` que existiam localmente antes da troca do checkout. O responsável realizou backup com hashes verificados e os arquivos passaram a estar disponíveis no checkout atualizado. O diretório antigo `package-linux/` foi preservado; o pacote anterior não foi sobrescrito.
+
+Não houve commit, push, criação de tag ou publicação de GitHub Release nesta etapa.
+
+### 8.2 Build Release atualizado
+
+Foi criado um diretório de build isolado, sem reutilizar o executável antigo:
+
+```bash
+cmake -S . -B build-linux-release-atualizado \
+  -DBUILD_GUI=OFF \
+  -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON \
+  -DBUILD_VMTRANSLATOR_TESTS=ON \
+  -DBUILD_ASSEMBLER_TESTS=ON \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=/usr/bin/c++
+
+cmake --build build-linux-release-atualizado -j 4
+```
+
+A configuração CMake e a compilação concluíram com sucesso. Foram construídos `jack_cli`, `jack_core`, `comparadorxml_regression_tests`, `vmtranslator_tests`, `vmtranslator_functional_driver`, `assembler_tests` e `assemblypublisher_tests`.
+
+#### Fixtures externos do Nand2Tetris
+
+A primeira execução do CTest resultou em 7/8, pois o diretório `nand2tetris/` é ignorado pelo Git e não estava presente no checkout Linux. Faltavam os fixtures simbólicos:
+
+- `nand2tetris/projects/6/max/MaxL.asm` — 371 bytes;
+- `nand2tetris/projects/6/rect/RectL.asm` — 431 bytes;
+- `nand2tetris/projects/6/pong/PongL.asm` — 155712 bytes.
+
+O responsável transferiu esses três arquivos do ambiente Windows para o Ubuntu por meio de um TAR.GZ auxiliar, conferiu seu conteúdo e os extraiu na raiz do checkout. Os arquivos permaneceram como dados locais ignorados pelo Git; não foram incorporados ao produto nem ao pacote distribuído.
+
+Após restaurar os fixtures, foi repetida a suíte:
+
+```bash
+ctest --test-dir build-linux-release-atualizado --output-on-failure
+```
+
+Resultado final observado:
+
+- 8/8 testes PASS;
+- 100% dos testes aprovados;
+- tempo total informado pelo CTest: 0,54 s.
+
+Testes aprovados:
+1. `comparadorxml_regression_tests`;
+2. `vmtranslator_tests`;
+3. `vmtranslator_functional_tests`;
+4. `vmtranslator_cli_integration`;
+5. `cli_arguments_unicode_integration`;
+6. `assemblypublisher_tests`;
+7. `assembler_cli_integration`;
+8. `assembler_tests`.
+
+Esse resultado é a validação local do build Linux atualizado para a preparação do pacote. Não substitui a avaliação independente do Testador nem amplia o escopo de homologação já registrado.
+
+### 8.3 Conteúdo e staging da distribuição
+
+Foi preparado staging isolado em:
+
+`/home/slovich/package-linux-atualizado/jack-cli-compiler-linux-x64/`
+
+Estrutura do pacote:
+
+```text
+jack-cli-compiler-linux-x64/
+├── jack_cli
+├── README.txt
+├── docs/
+│   ├── manual-cli.md
+│   └── assembler-cli.md
+└── licenses/
+    ├── LICENSE
+    ├── LICENSE.pt-BR
+    └── pugixml-LICENSE.md
+```
+
+Origem dos arquivos:
+- executável: `build-linux-release-atualizado/jack_cli`;
+- manual geral: `docs/usuario/manual-cli.md`;
+- manual do Assembler: `docs/assembler-cli.md`;
+- licenças: `LICENSE`, `LICENSE.pt-BR` e `third_party/pugixml/LICENSE.md`;
+- `README.txt`: criado especificamente para a distribuição, descrevendo plataforma, conteúdo, extração, modos CLI e a observação residual `OBS-C-002-TOCTOU`.
+
+Os documentos oficiais existentes no repositório não foram alterados para esta tarefa. O pacote não inclui os fixtures locais `nand2tetris/`.
+
+### 8.4 Verificação do executável
+
+O executável do staging foi inspecionado com `file` e `ldd`.
+
+Resultado de `file`:
+- ELF 64-bit LSB PIE;
+- arquitetura x86-64;
+- dinamicamente ligado;
+- interpretador `/lib64/ld-linux-x86-64.so.2`.
+
+Dependências dinâmicas resolvidas no Ubuntu:
+- `libstdc++.so.6`;
+- `libm.so.6`;
+- `libgcc_s.so.1`;
+- `libc.so.6`;
+- `linux-vdso.so.1` e o interpretador ELF do sistema.
+
+Nenhuma dependência Qt foi identificada. Nenhuma dependência dinâmica apareceu como não resolvida.
+
+O README declara que o ambiente de build validado foi Ubuntu Server 24.04.5 LTS e que o funcionamento em outras distribuições Linux não foi homologado.
+
+### 8.5 TAR.GZ produzido
+
+Arquivo gerado:
+
+`/home/slovich/JackCompiler-0.5/package-linux/jack-cli-compiler-linux-x64-atualizado.tar.gz`
+
+- tamanho observado: 467 KB;
+- SHA-256 observado:
+
+`f854e797837342987f4a0d87b6f2b10a7610ea3fa8704126aad5d93f8124420b`
+
+O conteúdo do arquivo foi listado com `tar -tzf` e correspondeu à estrutura de staging descrita acima.
+
+O TAR.GZ anterior, `package-linux/jack-cli-compiler-linux-x64.tar.gz`, foi preservado. O novo arquivo foi criado com nome distinto.
+
+### 8.6 Validação do pacote extraído
+
+O TAR.GZ foi extraído em diretório limpo:
+
+`/home/slovich/teste-pacote-jack-atualizado/jack-cli-compiler-linux-x64/`
+
+No conteúdo extraído, o responsável executou:
+
+```bash
+./jack_cli --help
+```
+
+A ajuda foi exibida corretamente, incluindo os modos:
+- `--compile`;
+- `--translate`;
+- `--assemble`;
+- `--help`.
+
+Em seguida, executou `./jack_cli`. O menu principal foi exibido e o programa aguardou a seleção de uma opção. A saída pelo menu foi solicitada ao responsável após a confirmação visual do menu.
+
+Assim, foram observados como PASS:
+- extração do TAR.GZ;
+- inicialização do executável extraído;
+- exibição da ajuda;
+- exibição do menu interativo.
+
+Não foi realizado, nessa validação de distribuição, um novo cenário funcional de compilação/tradução/montagem com arquivos de entrada; os testes automatizados da build cobriram as integrações CLI correspondentes.
+
+### 8.7 Transferência para o Windows
+
+O responsável informou que concluiu a cópia do TAR.GZ para a pasta compartilhada `Downloads` do VirtualBox, configurada no host Windows como:
+
+`C:\Users\Raniere\Downloads`
+
+O comando Linux indicado para a cópia foi:
+
+```bash
+cp ~/JackCompiler-0.5/package-linux/jack-cli-compiler-linux-x64-atualizado.tar.gz \
+  /media/sf_Downloads/
+```
+
+O responsável confirmou que a transferência foi concluída. Não há registro de uma segunda verificação criptográfica do arquivo já no Windows; o hash acima corresponde ao arquivo gerado no Ubuntu.
+
+### 8.8 Estado e limites da entrega
+
+**Estado:** preparação e validação local do pacote Linux concluídas em 08/12/2026.
+
+O pacote está pronto para ser encaminhado à etapa de avaliação ou distribuição definida pelo responsável. Isso não equivale a publicação formal de release no GitHub, criação de tag, commit ou push.
+
+A homologação do Incremento C permanece vinculada ao snapshot corrigido de SHA-256 `f7fbfbeb1cf53d5f811a5311c37245356a193b3b59668838963d8287bc67baad`, com aceitação explícita da observação residual `OBS-C-002-TOCTOU`. A preparação do pacote não corrige nem elimina essa observação.
+
+As limitações previamente registradas para a homologação permanecem: GUI Qt fora do escopo da avaliação, CPU Emulator oficial e arquivos `.tst`/`.cmp` não executados, referência oficial `Pong.hack` ausente, falhas físicas reais de armazenamento não simuladas e teste de estresse específico para a janela TOCTOU não realizado.
+
+O hash do TAR.GZ identifica o artefato de distribuição Linux produzido nesta etapa; não deve ser confundido com o hash do snapshot-fonte homologado do Incremento C.
 
 ---
 

@@ -178,3 +178,71 @@ links, referências removidas e `git diff --check`, e registrar a questão dos
 fixtures ignorados. Nenhuma operação Git ou publicação foi autorizada por
 esta auditoria.
 
+
+
+---
+
+## Auditoria de continuidade — Release CLI 0.55 e pacote Linux pós-Assembler (08/12/2026)
+
+### 1. Fontes examinadas
+
+- `docs(9).zip`, como base documental;
+- handoff atualizado do Desenvolvedor (`desenvolvedor(20261208-222417).md`);
+- handoff atualizado do GitKeeper (`gitkeeper(20261208-222417).md`);
+- relatório complementar de preparação Linux fornecido pelo Desenvolvedor.
+
+### 2. Alterações documentais necessárias
+
+Foram identificados como documentos afetados pela nova etapa:
+
+1. `README.md`;
+2. `docs/contexto/README.md`;
+3. `docs/contexto/estado-atual.md`;
+4. `docs/contexto/decisoes-e-pendencias.md`;
+5. `docs/contexto/handoffs/README.md`;
+6. `docs/contexto/handoffs/arquiteto-documentacao.md`;
+7. `docs/contexto/handoffs/auditoria-documental.md`;
+8. `docs/tecnico/testes.md`;
+9. `docs/instalacao/compilacao.md`;
+10. `docs/instalacao/instalacao-linux.md`;
+11. `docs/usuario/manual-cli.md`.
+
+Não foram identificadas mudanças arquiteturais ou funcionais que exijam
+revisar `docs/tecnico/arquitetura.md` ou `docs/assembler-cli.md`: a integração
+do Assembler e seu uso já estavam documentados na base. Os handoffs dos
+demais agentes, relatórios independentes, documentação da linguagem Jack e
+manual GUI não foram alterados.
+
+### 3. Consistência factual preservada
+
+- CLI 0.55 foi publicada como *pre-release* com assets provenientes da CLI
+  0.5, anterior ao Assembler.
+- O novo pacote Linux pós-Assembler foi preparado separadamente e não foi
+  publicado em nova Release.
+- CTest 8/8 corresponde à execução local relatada pelo Desenvolvedor após
+  copiar fixtures Nand2Tetris ausentes do checkout; não é nova avaliação
+  independente nem homologação adicional.
+- A extração do novo pacote, `--help` e o menu interativo foram verificados;
+  não foi relatado teste funcional adicional do executável extraído com
+  arquivo de entrada.
+- O hash do novo TAR.GZ é distinto dos hashes dos snapshots B/C e do asset
+  Linux publicado na CLI 0.55.
+- A observação `OBS-C-002-TOCTOU` permanece documentada e aceita para a
+  homologação de C; não foi corrigida.
+
+### 4. Divergência de referência Git
+
+O GitKeeper registra `9ba8cf2` como último estado Git comprovado no ciclo da
+CLI 0.55. O Desenvolvedor registra `3e69cd25045feff4ab4c7e582b23590d67f6bf0b`
+como commit remoto após atualizar a cópia Linux de `origin/main`. Não há
+fotografia Git atual do checkout principal que reconcilie os registros. A
+documentação não declara branch, `HEAD`, remoto ou working tree atuais; a
+verificação deve ser feita pelo GitKeeper antes de operações Git.
+
+### 5. Limites da auditoria
+
+O Arquiteto não executou build, CTest, teste manual, `file`, `ldd`, cálculo
+de SHA-256, inspeção do pacote binário ou comandos Git. As evidências de
+execução e publicação são atribuídas aos respectivos responsáveis nos
+handoffs. O pacote documental é uma proposta de atualização, não prova de
+aplicação ao checkout nem autorização para commit/push/tag/Release.

@@ -69,3 +69,14 @@ Os relatórios independentes de avaliação são preservados em
 handoffs dos especialistas e mantêm a proveniência detalhada das
 avaliações; não substituem os registros consolidados de estado e
 decisões.
+
+
+## Atualização de contexto — 08/12/2026
+
+A Release CLI 0.55 está publicada como *pre-release* e agrega os pacotes
+Windows e Linux da distribuição CLI 0.5, anterior à integração do Assembler.
+Um novo pacote Linux x86-64 com `--assemble` foi preparado posteriormente,
+mas ainda não foi publicado em nova Release. O estado detalhado, a proveniência
+dos testes e a divergência entre as referências Git comunicadas estão em
+[`estado-atual.md`](estado-atual.md) e
+[`decisoes-e-pendencias.md`](decisoes-e-pendencias.md).

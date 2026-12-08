@@ -716,6 +716,8 @@ de autorização explícita do responsável.
 
 ## Atualização de estado — Assembler Hack e preparação do primeiro release oficial (08/12/2026)
 
+> **Nota de atualização:** esta seção registra o estado anterior à publicação da CLI 0.55 e à preparação do novo pacote Linux. Para o estado posterior, prevalece a seção “Atualização posterior — Release CLI 0.55 e novo pacote Linux pós-Assembler”.
+
 Esta seção prevalece sobre fotografias anteriores quando descreve o estado
 atual da frente Assembler. Ela consolida os handoffs do Analista, do
 Desenvolvedor e do Testador, além da decisão de homologação comunicada pelo
@@ -801,3 +803,122 @@ distribuição anterior à integração do Assembler.
   independentes e limites de evidência.
 - Parecer final do Analista recebido pelo responsável em 08/12/2026.
 
+
+
+## Atualização posterior — Release CLI 0.55 e novo pacote Linux pós-Assembler (08/12/2026)
+
+Esta seção complementa e, nos pontos indicados, atualiza a seção anterior
+sobre a preparação do primeiro release oficial. As informações abaixo foram
+consolidadas a partir dos handoffs atualizados do Desenvolvedor e do GitKeeper.
+O Arquiteto de Documentação não executou build, CTest, inspeção de binários ou
+consultas Git nesta atualização.
+
+### Release CLI 0.55 publicada
+
+O GitKeeper registra que a Release **JackCompiler — CLI 0.55 para Windows e
+Linux** foi publicada no GitHub como *pre-release*, com tag
+`Versão_CLI_0.55`, apontando para o commit
+`9ba8cf2ed99a3bfec8636621fbc64d1a2861cf7b`. A publicação reúne assets já
+utilizados na CLI 0.5; não é uma distribuição pós-Assembler.
+
+| Plataforma | Asset | Tamanho | SHA-256 |
+|---|---|---:|---|
+| Windows | `jack_compiler_cli.zip` | 2.040.745 bytes | `c3d57fbb033344314aa50cdbb8ca88ed680dd57b43f15296a19149e686c6b041` |
+| Linux | `jack-cli-compiler-linux-x64.tar.gz` | 448.757 bytes | `59592d702c5ae7e4d267e09d3a17661e74256a3a4bfb6120e967c780d6bf3777` |
+
+O GitKeeper registra que os hashes locais foram conferidos antes da publicação
+e que os digests remotos dos dois assets coincidiram. A Release está
+disponível em: https://github.com/slovich/JackCompiler/releases/tag/Vers%C3%A3o_CLI_0.55. A Release CLI 0.5 histórica não foi alterada.
+
+### Novo pacote Linux preparado após a homologação do Assembler
+
+O Desenvolvedor registra a preparação de uma distribuição CLI Linux x86-64
+com os incrementos Assembler B e C já homologados pelo responsável. Esta
+distribuição é posterior à CLI 0.55, mas ainda não constitui uma nova Release.
+
+**Ambiente e referência relatados:** Ubuntu Server 24.04.5 LTS x86-64,
+GCC/G++ 13.3.0, CMake 3.28.3 e GNU tar 1.35. O checkout Linux foi atualizado
+a partir de `origin/main`; o Desenvolvedor registrou o commit remoto
+`3e69cd25045feff4ab4c7e582b23590d67f6bf0b` após essa atualização. Esse
+identificador é uma referência da cópia Linux usada na preparação, não uma
+confirmação do estado atual do checkout Windows ou do remoto no momento desta
+consolidação.
+
+Configuração e compilação Release utilizadas:
+
+```bash
+cmake -S . -B build-linux-release-atualizado \
+  -DBUILD_GUI=OFF \
+  -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON \
+  -DBUILD_VMTRANSLATOR_TESTS=ON \
+  -DBUILD_ASSEMBLER_TESTS=ON \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=/usr/bin/c++
+
+cmake --build build-linux-release-atualizado -j 4
+ctest --test-dir build-linux-release-atualizado --output-on-failure
+```
+
+A build foi relatada como concluída com sucesso. A primeira execução do CTest
+foi 7/8 porque os fixtures `MaxL.asm`, `RectL.asm` e `PongL.asm` não estavam
+no checkout (o diretório `nand2tetris/` é ignorado pelo Git). O responsável
+transferiu os três arquivos para a cópia Linux, conferiu seu conteúdo e repetiu
+a suíte. Resultado final relatado pelo Desenvolvedor: **8/8 PASS**, em 0,54 s.
+Os fixtures permaneceram como dados locais ignorados pelo Git e não foram
+incluídos no pacote. Este resultado é uma validação local do Desenvolvedor,
+não uma nova avaliação independente do Testador nem uma ampliação da
+homologação formal dos incrementos.
+
+O pacote foi preparado com a seguinte estrutura:
+
+```text
+jack-cli-compiler-linux-x64/
+├── jack_cli
+├── README.txt
+├── docs/
+│   ├── manual-cli.md
+│   └── assembler-cli.md
+└── licenses/
+    ├── LICENSE
+    ├── LICENSE.pt-BR
+    └── pugixml-LICENSE.md
+```
+
+O executável foi identificado como ELF 64-bit x86-64, dinamicamente ligado,
+sem dependência Qt e sem dependências dinâmicas não resolvidas no Ubuntu
+utilizado. O TAR.GZ foi gerado em
+`package-linux/jack-cli-compiler-linux-x64-atualizado.tar.gz`, com tamanho
+observado de aproximadamente 467 KB e SHA-256
+`f854e797837342987f4a0d87b6f2b10a7610ea3fa8704126aad5d93f8124420b`. O
+TAR.GZ foi listado e extraído em diretório limpo. Após a extração, foram
+verificados `./jack_cli --help` e a exibição do menu interativo. Não foi
+executado um novo cenário funcional de compilação, tradução ou montagem
+com arquivos de entrada diretamente no executável extraído.
+
+O responsável confirmou a transferência do arquivo para o Windows por pasta
+compartilhada do VirtualBox, mas não há registro de uma segunda verificação
+SHA-256 no Windows. O pacote está preparado para avaliação/distribuição
+conforme decisão do responsável; **não foi publicado em GitHub Release**.
+O Desenvolvedor registra que não houve commit, push, tag ou Release nesta
+etapa de preparação.
+
+### Estado Git e divergência de referências
+
+O handoff do GitKeeper registra como última fotografia comprovada do ciclo
+anterior `main` sincronizada com `origin/main` em `9ba8cf2`, tag
+`Versão_CLI_0.55` e Release correspondente publicada. Também registra que,
+na abertura do novo ciclo, não havia fotografia atual do checkout, diffs
+revisados, arquivos staged/commitados pelo GitKeeper, push ou nova tag/Release.
+
+O handoff do Desenvolvedor, por sua vez, informa que o checkout Linux foi
+atualizado de `origin/main` e identificou `3e69cd25045feff4ab4c7e582b23590d67f6bf0b`
+como commit remoto após a atualização. Como os registros descrevem ambientes
+e momentos distintos e não há fotografia Git consolidada posterior, não
+substituir um identificador pelo outro nem presumir o estado atual de `main`,
+`origin/main`, `HEAD` ou working tree. O GitKeeper deverá solicitar uma nova
+fotografia completa antes de operações de versionamento.
+
+**Estado operacional consolidado:** Release CLI 0.55 publicada; novo pacote
+Linux pós-Assembler preparado e transferido ao Windows, sem publicação;
+nenhuma nova tag/Release autorizada; estado Git atual do checkout principal
+ainda precisa ser confirmado pelo GitKeeper.

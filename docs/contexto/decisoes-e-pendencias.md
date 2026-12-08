@@ -649,3 +649,58 @@ tratada como estado atual de publicação nem como substituta do planejamento
 do primeiro release oficial pós-Assembler. A existência de tag ou release
 CLI 0.55 deve ser confirmada pelo GitKeeper antes de ser mencionada como
 publicada.
+
+
+## Atualização — Release CLI 0.55 e distribuição Linux pós-Assembler (08/12/2026)
+
+> Esta atualização posterior prevalece sobre registros anteriores que tratavam a publicação da CLI 0.55 ou o primeiro release como pendentes. A CLI 0.55 está publicada; a nova distribuição Linux pós-Assembler ainda não foi publicada.
+
+### Fatos e decisões confirmados pelos handoffs atualizados
+
+1. A Release **JackCompiler — CLI 0.55 para Windows e Linux** foi publicada
+   como *pre-release*, sob a tag `Versão_CLI_0.55`, apontando para o commit
+   `9ba8cf2ed99a3bfec8636621fbc64d1a2861cf7b`. URL:
+   https://github.com/slovich/JackCompiler/releases/tag/Vers%C3%A3o_CLI_0.55.
+2. A CLI 0.55 agrega os assets da distribuição CLI 0.5, anterior à integração
+   do Assembler. Não a descrever como release pós-Assembler.
+3. Assets confirmados pelo GitKeeper:
+   - Windows `jack_compiler_cli.zip`, 2.040.745 bytes, SHA-256
+     `c3d57fbb033344314aa50cdbb8ca88ed680dd57b43f15296a19149e686c6b041`;
+   - Linux `jack-cli-compiler-linux-x64.tar.gz`, 448.757 bytes, SHA-256
+     `59592d702c5ae7e4d267e09d3a17661e74256a3a4bfb6120e967c780d6bf3777`.
+   O GitKeeper registra coincidência entre hashes locais e digests remotos.
+4. O Desenvolvedor preparou posteriormente um novo TAR.GZ Linux x86-64 com
+   `--assemble`, após build Release e CTest local 8/8 no Ubuntu Server
+   24.04.5 LTS. O arquivo `jack-cli-compiler-linux-x64-atualizado.tar.gz`
+   tem SHA-256 `f854e797837342987f4a0d87b6f2b10a7610ea3fa8704126aad5d93f8124420b`.
+5. O novo pacote inclui `jack_cli`, `README.txt`, `docs/manual-cli.md`,
+   `docs/assembler-cli.md` e licenças. Após extração limpa, foram verificados
+   `--help` e o menu interativo; não houve novo teste funcional com arquivo
+   de entrada no executável extraído.
+6. O novo pacote não foi publicado em GitHub Release. O Desenvolvedor informa
+   que não houve commit, push, tag ou Release nessa preparação.
+7. O CTest 8/8 da nova build dependeu da transferência local de três fixtures
+   Nand2Tetris (`MaxL.asm`, `RectL.asm`, `PongL.asm`) ausentes do checkout
+   porque `nand2tetris/` é ignorado pelo Git. Eles não foram incluídos no
+   pacote distribuído.
+
+### Pendências e cuidados de rastreabilidade
+
+- Solicitar ao GitKeeper uma fotografia atual do checkout principal antes de
+  qualquer operação Git: `status`, branch, upstream, `HEAD`, diffs staged e
+  unstaged, arquivos não rastreados e referências remotas.
+- Preservar a distinção entre o commit `9ba8cf2` (última fotografia Git
+  comprovada pelo GitKeeper no ciclo da CLI 0.55) e o commit
+  `3e69cd25045feff4ab4c7e582b23590d67f6bf0b` (commit remoto informado pelo
+  Desenvolvedor após atualizar a cópia Linux). Os registros não bastam para
+  declarar qual deles representa o estado atual do checkout principal.
+- A cópia do TAR.GZ para o Windows foi confirmada, mas não há confirmação de
+  novo cálculo SHA-256 no Windows.
+- A preparação de uma próxima Release depende da decisão do responsável e
+  da confirmação dos binários Windows e Linux correspondentes. O GitKeeper
+  registra que nenhuma nova tag/Release foi autorizada na abertura do ciclo.
+- Não inferir que a GUI Qt, CPU Emulator oficial, scripts `.tst`/`.cmp`,
+  falhas físicas de armazenamento ou estresse específico TOCTOU foram
+  validados pela nova preparação Linux.
+- A observação residual `OBS-C-002-TOCTOU` permanece aceita pelo responsável
+  para homologação do Incremento C, mas não foi corrigida nem eliminada.

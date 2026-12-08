@@ -4,7 +4,7 @@
 - **Repositório:** `slovich/JackCompiler`
 - **Responsabilidade:** integração de contexto, consistência documental, rastreabilidade e preparação de transições entre frentes.
 - **Atualização:** 08/12/2026
-- **Fase consolidada:** homologação dos incrementos B e C do Assembler Hack e consolidação documental para preparação do primeiro release oficial.
+- **Fase consolidada:** homologação dos incrementos B e C do Assembler Hack, publicação da Release CLI 0.55 e preparação de um novo pacote Linux pós-Assembler ainda não publicado.
 
 > As seções 1 a 6 preservam o registro histórico da distribuição Linux CLI
 > 0.5 e da preparação proposta para CLI 0.55, com base na comunicação de
@@ -125,6 +125,8 @@ que ele não contém. Se o Analista produzir um handoff atualizado, ele
 poderá complementar a proveniência documental.
 
 ## 5. Próxima etapa — preparação da Release CLI 0.55
+
+> **Registro histórico:** no momento desta seção, a publicação ainda estava pendente. A Release CLI 0.55 foi posteriormente publicada; o estado atualizado está na seção 8 deste handoff.
 
 A Release **CLI 0.55** é a publicação agregadora dos pacotes Windows e
 Linux. Ela reúne o pacote Windows já publicado na CLI 0.5 e o pacote
@@ -292,3 +294,53 @@ alterações locais, revisão de links e `git diff --check`, inventário dos
 fixtures ignorados e conferência do estado Git. A preparação de commit,
 tag, release ou push depende de autorização explícita e deve ser tratada
 como etapa separada.
+
+
+## 8. Atualização de continuidade — CLI 0.55 e novo pacote Linux (08/12/2026)
+
+### 8.1. Fontes incorporadas
+
+- handoff atualizado do Desenvolvedor, com a preparação da distribuição
+  Linux pós-Assembler e os resultados de build/CTest relatados;
+- handoff atualizado do GitKeeper, com a publicação da Release CLI 0.55 e
+  a abertura do novo ciclo de versionamento;
+- arquivo complementar de relatório de preparação Linux fornecido pelo
+  Desenvolvedor.
+
+Os handoffs dos demais agentes não foram alterados. O Arquiteto não executou
+build, testes, inspeção de binários ou operações Git.
+
+### 8.2. Estado documental consolidado
+
+A Release CLI 0.55 foi publicada como *pre-release*, tag `Versão_CLI_0.55`,
+com assets Windows e Linux reaproveitados da distribuição CLI 0.5, anterior
+ao Assembler. O novo TAR.GZ Linux pós-Assembler preparado em 08/12/2026 é
+outro artefato, SHA-256
+`f854e797837342987f4a0d87b6f2b10a7610ea3fa8704126aad5d93f8124420b`, e não
+foi publicado em nova Release.
+
+A nova build Linux foi relatada com CTest 8/8 após restauração local de três
+fixtures Nand2Tetris ausentes do checkout. A extração do pacote e a execução
+de `--help` e do menu foram verificadas pelo responsável; não há novo teste
+funcional do binário extraído com arquivos de entrada.
+
+### 8.3. Divergência de referências Git
+
+O GitKeeper registra `9ba8cf2` como última fotografia comprovada de `main`
+sincronizada com `origin/main` no ciclo anterior. O Desenvolvedor informa
+que a cópia Linux foi atualizada de `origin/main` para o commit
+`3e69cd25045feff4ab4c7e582b23590d67f6bf0b`. Os registros não incluem uma
+fotografia posterior consolidada do checkout principal; portanto, não
+atribuir a qualquer um desses hashes o estado atual do checkout sem nova
+verificação pelo GitKeeper.
+
+### 8.4. Próximas ações documentais e limites
+
+- A documentação de instalação/testes deve distinguir a distribuição CLI 0.5
+  histórica, o agregador CLI 0.55 publicado e o novo pacote Linux pós-Assembler
+  ainda não publicado.
+- Preservar os handoffs dos demais agentes byte a byte.
+- Não afirmar nova publicação, tag, commit ou push para o ciclo atual.
+- Antes de nova atualização documental após versionamento, solicitar ao
+  GitKeeper uma fotografia Git atual e identificar os artefatos efetivamente
+  destinados à próxima Release.

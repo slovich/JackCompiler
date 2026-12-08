@@ -57,3 +57,14 @@ Não declarar como concluída uma ação que não tenha sido efetivamente execut
 ## Manutenção desta pasta
 
 Os handoffs devem permanecer coerentes com o estado e as decisões documentados em `docs/contexto/`. Quando uma instrução ficar desatualizada, registrar a divergência e propor sua revisão; não alterar silenciosamente decisões ou responsabilidades.
+
+
+## Atualização de contexto — 08/12/2026
+
+Os handoffs do Desenvolvedor e do GitKeeper foram atualizados nesta data.
+O primeiro registra a preparação local do pacote Linux pós-Assembler; o
+segundo confirma a publicação anterior da Release CLI 0.55 e registra a
+abertura do ciclo seguinte sem autorização de nova Release. Os handoffs
+desses agentes permanecem sob responsabilidade de seus autores e não foram
+modificados pelo Arquiteto de Documentação. A consolidação está em
+[`estado-atual.md`](../estado-atual.md).

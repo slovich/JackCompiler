@@ -332,13 +332,23 @@ licença do projeto e da pugixml. A instalação automatizada permanece
 como trabalho futuro aprovado e não faz parte desta distribuição. Consulte
 [Instalação e requisitos da CLI no Linux](docs/instalacao/instalacao-linux.md).
 
-A proposta de Release agregadora **CLI 0.55** foi registrada antes da
-conclusão do Assembler. Ela não deve ser confundida com o primeiro release
-oficial do escopo pós-Assembler. A existência, a tag e a publicação de
-qualquer Release CLI 0.55 devem ser confirmadas pelo GitKeeper no GitHub;
-não são presumidas por esta documentação. O pacote Linux CLI 0.5 descrito
-acima é uma distribuição histórica anterior à integração do Assembler e
-não deve ser anunciado como pacote pós-Assembler.
+A Release agregadora **CLI 0.55** foi publicada como *pre-release* no
+GitHub em 07/12/2026, sob a tag `Versão_CLI_0.55`. Ela reúne os pacotes
+Windows e Linux que já pertenciam à distribuição CLI 0.5; portanto, a
+identificação 0.55 não representa uma recompilação pós-Assembler. A
+[Release CLI 0.55](https://github.com/slovich/JackCompiler/releases/tag/Vers%C3%A3o_CLI_0.55)
+permanece distinta da distribuição Linux atualizada preparada após a
+homologação do Assembler.
+
+Em 08/12/2026 também foi preparado um novo pacote Linux x86-64 que inclui
+o Assembler (`--assemble`). A build foi realizada no Ubuntu Server
+24.04.5 LTS, com CTest 8/8 após a disponibilização local dos fixtures
+Nand2Tetris ausentes do checkout. O TAR.GZ gerado tem SHA-256
+`f854e797837342987f4a0d87b6f2b10a7610ea3fa8704126aad5d93f8124420b`.
+Esse pacote está em preparação/avaliação e **não foi publicado como nova
+GitHub Release**; não deve ser confundido com o asset Linux da CLI 0.55.
+Consulte [Instalação e requisitos da CLI no Linux](docs/instalacao/instalacao-linux.md)
+para distinguir as duas distribuições e seus limites.
 
 ## Estado do Assembler Hack
 
@@ -366,13 +376,13 @@ aliases `DM` e `ADM`, e o ZIP corrigido de C não continha todos os
 fixtures `nand2tetris` necessários a `assembler_tests`; esses fixtures
 foram complementados somente na cópia isolada de avaliação Linux.
 
-O Analista recomenda declarar encerrada a frente técnica de desenvolvimento;
-a formalização desse encerramento ainda depende de decisão explícita do
-responsável. A homologação dos incrementos não comprova commit, tag, GitHub
-Release ou publicação de um pacote pós-Assembler. O primeiro release oficial
-é objetivo da próxima etapa, após a aprovação documental, a conferência do
-checkout e a preparação pelo GitKeeper. O estado Git atual não foi verificado
-nesta atualização.
+O Analista recomendou declarar encerrada a frente técnica de desenvolvimento;
+a formalização desse encerramento não deve ser presumida sem decisão explícita
+do responsável. A Release CLI 0.55 já foi publicada, mas seus assets são os
+pacotes anteriores à integração do Assembler. O novo pacote Linux pós-Assembler
+foi preparado localmente, sem commit, push, tag ou Release nesta etapa. A
+publicação de uma próxima Release depende da conclusão do ciclo de
+versionamento e da confirmação dos binários Windows e Linux correspondentes.
 
 ## Contexto acadêmico
 

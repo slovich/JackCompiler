@@ -213,3 +213,67 @@ posterior e distinta do encerramento técnico. O GitKeeper deverá conferir
 o estado Git, a tag existente, o asset binário e os dados necessários à
 criação da GitHub Release. Não considerar a Release publicada até haver
 confirmação explícita.
+
+
+## 9. Pacote Linux atualizado pós-Assembler — preparação de 08/12/2026
+
+Esta seção descreve um artefato posterior à distribuição CLI 0.5 tratada
+nas seções 1 a 8. Não substitui os dados históricos dessa distribuição e
+não deve ser confundida com o asset Linux publicado na Release CLI 0.55.
+
+### 9.1. Identificação e conteúdo
+
+O Desenvolvedor preparou o arquivo
+`jack-cli-compiler-linux-x64-atualizado.tar.gz`, destinado a Linux x86-64.
+O staging contém:
+
+```text
+jack-cli-compiler-linux-x64/
+├── jack_cli
+├── README.txt
+├── docs/
+│   ├── manual-cli.md
+│   └── assembler-cli.md
+└── licenses/
+    ├── LICENSE
+    ├── LICENSE.pt-BR
+    └── pugixml-LICENSE.md
+```
+
+O executável foi construído a partir de uma build Release com `BUILD_GUI=OFF`,
+Assembler, VMTranslator e testes de regressão habilitados. O ambiente relatado
+foi Ubuntu Server 24.04.5 LTS x86-64, GCC/G++ 13.3.0 e CMake 3.28.3. A
+inspeção com `file` identificou ELF 64-bit LSB PIE x86-64; `ldd` não mostrou
+dependências não resolvidas nem dependência Qt. Essas informações descrevem
+o ambiente de build/inspeção relatado e não certificam outras distribuições.
+
+### 9.2. Integridade e validação após extração
+
+- Tamanho observado: aproximadamente 467 KB.
+- SHA-256 do TAR.GZ: `f854e797837342987f4a0d87b6f2b10a7610ea3fa8704126aad5d93f8124420b`.
+- O conteúdo foi listado com `tar -tzf` e extraído em diretório limpo.
+- Após a extração, o responsável verificou `./jack_cli --help` e a
+  apresentação do menu interativo.
+- Não foi realizado um novo teste funcional com arquivo de entrada no
+  executável extraído. Os testes automatizados da build cobriram as
+  integrações `--compile`, `--translate` e `--assemble`.
+- A cópia do arquivo para o Windows foi confirmada, mas não há registro de
+  uma segunda verificação SHA-256 no Windows.
+
+O CTest local da build foi 8/8 após o responsável transferir para o checkout
+Linux os fixtures `MaxL.asm`, `RectL.asm` e `PongL.asm`, ausentes porque
+`nand2tetris/` é ignorado pelo Git. Esses fixtures não integram o pacote.
+
+### 9.3. Estado de publicação e limites
+
+**Estado em 08/12/2026: pacote preparado localmente; publicação não confirmada
+e não autorizada.** O GitKeeper registra que, na abertura do novo ciclo, não
+havia nova tag ou GitHub Release criada/autorizada. O hash acima identifica
+o TAR.GZ pós-Assembler e não deve ser confundido com o SHA-256
+`59592d702c5ae7e4d267e09d3a17661e74256a3a4bfb6120e967c780d6bf3777` do
+asset Linux anterior publicado na Release CLI 0.55.
+
+A Release CLI 0.55, publicada como *pre-release*, reúne o pacote Linux
+histórico CLI 0.5 e o pacote Windows da CLI 0.5. Ela não contém o novo
+Assembler Linux. A próxima Release depende de decisão do responsável e da
+conclusão do ciclo de versionamento dos binários Windows e Linux.

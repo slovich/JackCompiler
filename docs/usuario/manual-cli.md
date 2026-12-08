@@ -576,11 +576,13 @@ operações do modo não interativo.
 Os exemplos Linux deste manual utilizam o executável no diretório de
 build `build-linux-release`, conforme o ambiente de homologação da CLI
 0.5. Eles ilustram a execução a partir da árvore de compilação, não um
-procedimento de instalação. O pacote `.tar.gz` foi produzido e teve sua
-extração e execução básica verificadas; a instalação automatizada por
-GNU Make e `makeinstall` permanece como trabalho futuro e não deve ser
-apresentada como disponível. Consulte [Instalação e requisitos da CLI no
-Linux](../instalacao/instalacao-linux.md).
+procedimento de instalação. Na preparação pós-Assembler de 08/12/2026 foi
+utilizado o diretório isolado `build-linux-release-atualizado`; ao seguir
+os exemplos com essa build, substitua o caminho do executável pelo novo
+diretório. O pacote `.tar.gz` foi produzido e teve sua extração e execução
+básica verificadas; a instalação automatizada por GNU Make e `makeinstall`
+permanece como trabalho futuro e não deve ser apresentada como disponível.
+Consulte [Instalação e requisitos da CLI no Linux](../instalacao/instalacao-linux.md).
 
 
 O menu interativo disponibiliza as análises léxica e sintática, a
@@ -597,3 +599,26 @@ Os modos `--compile` e `--translate` aceitam, respectivamente, um
 arquivo `.jack`/diretório e um arquivo `.vm`/diretório. Em ambos os
 casos, o processamento de diretórios é não recursivo. Para confirmar as
 opções aceitas pelo executável, consulte `jack_cli --help`.
+
+
+## 7. Pacote Linux pós-Assembler preparado em 08/12/2026
+
+Foi preparado um pacote Linux x86-64 atualizado que inclui os modos
+`--compile`, `--translate` e `--assemble`. O pacote contém o executável,
+este manual, o manual específico do Assembler (`assembler-cli.md`), as
+licenças e um `README.txt` com instruções de extração.
+
+O arquivo produzido foi
+`jack-cli-compiler-linux-x64-atualizado.tar.gz`. Após extração em diretório
+limpo, foram verificados a ajuda (`./jack_cli --help`) e o menu interativo.
+O teste de distribuição não incluiu uma nova execução manual de compilação,
+tradução ou montagem com arquivos de entrada; para esses fluxos, a build
+local associada ao pacote teve CTest 8/8 conforme registrado em
+[`Testes do JackCompiler`](../tecnico/testes.md).
+
+**Situação de publicação:** o pacote foi preparado e transferido para o
+ambiente Windows, mas não foi publicado em uma nova GitHub Release. Ele não
+é o mesmo asset Linux da Release CLI 0.55, que corresponde à distribuição
+CLI 0.5 anterior à integração do Assembler. Consulte
+[`Instalação e requisitos da CLI no Linux`](../instalacao/instalacao-linux.md)
+para os hashes, o ambiente de preparação e as limitações de validação.

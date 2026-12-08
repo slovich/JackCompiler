@@ -291,6 +291,38 @@ A homologação descrita não equivale a suporte certificado a todas as
 distribuições Linux. O ambiente e os limites de compatibilidade devem
 ser consultados antes de redistribuir o binário.
 
+### 4.1. Build Release Linux utilizada na preparação do pacote pós-Assembler
+
+Em 08/12/2026, o Desenvolvedor preparou uma build atualizada no Ubuntu
+Server 24.04.5 LTS x86-64, com GCC/G++ 13.3.0 e CMake 3.28.3. Foi usado
+um diretório separado para não reutilizar o executável anterior:
+
+```bash
+cmake -S . -B build-linux-release-atualizado \
+  -DBUILD_GUI=OFF \
+  -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON \
+  -DBUILD_VMTRANSLATOR_TESTS=ON \
+  -DBUILD_ASSEMBLER_TESTS=ON \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=/usr/bin/c++
+
+cmake --build build-linux-release-atualizado -j 4
+ctest --test-dir build-linux-release-atualizado --output-on-failure
+```
+
+A build e o CTest foram relatados como aprovados. A suíte terminou em 8/8
+após a restauração local de três fixtures (`MaxL.asm`, `RectL.asm` e
+`PongL.asm`) que não estavam no checkout porque `nand2tetris/` é ignorado
+pelo Git. Os arquivos foram mantidos como dados locais e não foram
+incorporados ao pacote. Ao reproduzir a suíte em um clone limpo, providencie
+esses fixtures antes de interpretar uma falha de `assembler_tests`.
+
+Esse procedimento documenta a preparação local de 08/12/2026; não afirma
+que o pacote resultante já tenha sido publicado como GitHub Release. Para
+detalhes do artefato e de sua validação após extração, consulte
+[Instalação e requisitos da CLI no Linux](instalacao-linux.md) e
+[Testes do JackCompiler](../tecnico/testes.md).
+
 ## 5. Compilação da interface gráfica (GUI)
 
 A configuração da GUI exige os componentes Qt Widgets e Qt Xml, conforme

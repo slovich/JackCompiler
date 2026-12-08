@@ -958,3 +958,50 @@ Os resultados detalhados, as decisões e a proveniência estão nos handoffs
 `docs/contexto/handoffs/analista.md`, `desenvolvedor.md` e `testador.md`.
 Esses documentos são de responsabilidade dos respectivos agentes e não
 foram alterados nesta atualização documental.
+
+
+## 14. Build Linux atualizada para distribuição pós-Assembler (08/12/2026)
+
+O Desenvolvedor registrou uma build Release da CLI no Ubuntu Server
+24.04.5 LTS x86-64, GCC/G++ 13.3.0 e CMake 3.28.3, com GUI desabilitada e
+os conjuntos opcionais de regressão, VMTranslator e Assembler habilitados.
+O diretório isolado utilizado foi `build-linux-release-atualizado`.
+
+```bash
+cmake -S . -B build-linux-release-atualizado \
+  -DBUILD_GUI=OFF \
+  -DBUILD_XML_COMPARATOR_REGRESSION_TESTS=ON \
+  -DBUILD_VMTRANSLATOR_TESTS=ON \
+  -DBUILD_ASSEMBLER_TESTS=ON \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=/usr/bin/c++
+cmake --build build-linux-release-atualizado -j 4
+ctest --test-dir build-linux-release-atualizado --output-on-failure
+```
+
+A primeira execução do CTest foi 7/8 porque `nand2tetris/` não estava
+presente no checkout Linux. O responsável transferiu para a cópia local os
+fixtures `MaxL.asm`, `RectL.asm` e `PongL.asm`, todos ignorados pelo Git, e
+repetiu a suíte. Resultado final relatado pelo Desenvolvedor: **8/8 PASS**,
+com os seguintes testes:
+
+1. `comparadorxml_regression_tests`;
+2. `vmtranslator_tests`;
+3. `vmtranslator_functional_tests`;
+4. `vmtranslator_cli_integration`;
+5. `cli_arguments_unicode_integration`;
+6. `assemblypublisher_tests`;
+7. `assembler_cli_integration`;
+8. `assembler_tests`.
+
+Esse resultado pertence à build local de preparação da distribuição. Não é
+uma nova avaliação independente do Testador, não substitui os pareceres
+registrados nas seções anteriores e não amplia a homologação dos incrementos
+A/B/C. Os fixtures locais não foram incorporados ao pacote TAR.GZ.
+
+O pacote foi extraído em diretório limpo; o responsável verificou a exibição
+de `./jack_cli --help` e do menu interativo. Não foi relatado um novo cenário
+funcional de compilação Jack, tradução VM ou montagem Assembly com arquivo
+de entrada diretamente no executável extraído. A validação automatizada da
+build cobre as integrações CLI correspondentes, mas não substitui esse teste
+manual de distribuição.

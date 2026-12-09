@@ -384,6 +384,14 @@ foi preparado localmente, sem commit, push, tag ou Release nesta etapa. A
 publicação de uma próxima Release depende da conclusão do ciclo de
 versionamento e da confirmação dos binários Windows e Linux correspondentes.
 
+## 🎥 Vídeo de Apresentação
+
+Assembler Hack:
+https://youtu.be/CqJGEtxmaLg?si=qqQhuOTA3To_juiP
+
+Hack Code Generator:
+https://youtu.be/CuLgAkDtd4s?si=_YRH8qj-b2G5wPlN
+
 ## Contexto acadêmico
 
 Projeto originado na disciplina de Compiladores do curso de Engenharia

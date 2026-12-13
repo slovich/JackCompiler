@@ -1,4 +1,5 @@
 # JackCompiler
+Responsável: Raniere Mendes (Mat. 20250071320)
 
 Compilador para a linguagem **Jack**, desenvolvido em C++ com
 arquitetura modular e interfaces gráfica e de linha de comando.
@@ -385,6 +386,9 @@ publicação de uma próxima Release depende da conclusão do ciclo de
 versionamento e da confirmação dos binários Windows e Linux correspondentes.
 
 ## 🎥 Vídeo de Apresentação
+
+VM Code Generator:
+https://youtu.be/Tq5pCPpEkho?si=p1-v5QY-gfKDKOeq
 
 Assembler Hack:
 https://youtu.be/CqJGEtxmaLg?si=qqQhuOTA3To_juiP
